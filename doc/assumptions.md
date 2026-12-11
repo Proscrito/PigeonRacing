@@ -1,6 +1,6 @@
 # Assumptions register
 
-**Status: human-approved policies (D01, 2026-12-11); G0 not yet passed.** Prepared for [S0-6 / issue #6](https://github.com/Proscrito/PigeonRacing/issues/6) from merged planning baseline `faeaa29da81bf9867597dfbabcf73160d70950ea`. The human approved the plan, backlog and source-document policies this register consolidates; the coordinator has reviewed the register as a faithful mapping. S0-1 is merged; G0 is pending only this S0-6 register's final review and merge, confirmed by the coordinator. **No Phase 1 work starts before G0 passes.**
+**Status: human-approved policies (D01, 2026-12-11); G0 passed 2026-12-11.** Prepared for [S0-6 / issue #6](https://github.com/Proscrito/PigeonRacing/issues/6) from merged planning baseline `faeaa29da81bf9867597dfbabcf73160d70950ea`. The human approved the plan, backlog and source-document policies this register consolidates; the coordinator has reviewed the register as a faithful mapping. S0-1 and this register (S0-6, #27) are merged, so G0 has passed.
 
 The [assignment](tech-lead-ai-driven-development-test-assignment.md) remains the highest authority. These rows consolidate its facts and proposed interpretations from the [review analysis](tech-lead-test-assignment-review-analysis.md) and [strategy](tech-lead-implementation-strategy.md); they are not new reviewer requirements. Numbering follows [Stage 1 brief C](plan/stage-1-briefs.md#c-orchestrator-assumptions-register-and-work-log-s0-6).
 
