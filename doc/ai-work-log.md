@@ -20,17 +20,19 @@ The planning documents are present on merged `origin/main` at `faeaa29da81bf9867
 
 ## Gates
 
-### G0 - pending; approval time not recorded
+### G0 - pending; human chat approval 2026-12-11, S0-1 and register review outstanding
 
 **Done:** merged planning baseline verified; S0-5 issue closure verified and backlog/UI completion reported by the coordinator. S0-6 is a draft for review, not approved assumptions.
 
 **Slip:** Unknown. Original Stage 1 kickoff, elapsed time and disruption duration have not been established; do not reset or extend the four-hour timebox.
 
+**Human chat approval (2026-12-11, relayed by the coordinator):** after the G0 explanation covering docs, backlog and assumptions, the human replied in chat: "Yeah, got it - just to approve here in chat. Yes - you can go on; I am fine with all of it. Went through the plan before it was merged". This approves the existing plan, backlog and source-document policies. A register that faithfully maps those policies needs no further human prompt; any new or conflicting interpretation still requires escalation. G0 remains technically pending until S0-1 is merged with a building solution and the coordinator has reviewed this register.
+
 **Decisions (Dxx):** none recorded; the assumptions decision table is intentionally empty.
 
 **Metrics:** 30 draft assumptions with source/rationale/planned-test mapping; 0/30 verified by executed behavioral tests. Other metrics below remain Unknown unless separately evidenced.
 
-**Corrections:** recover from GitHub state rather than retry backlog creation; preserve all existing cards; record the prior halt and monitoring limitation. The coordinator must still verify all G0 exit criteria: human approval of docs, backlog and assumptions, plus S0-1 merged with a building solution. **No Phase 1 work may start before the human's explicit G0 go.** A documentation merge is not that go.
+**Corrections:** recover from GitHub state rather than retry backlog creation; preserve all existing cards; record the prior halt and monitoring limitation. The coordinator must still verify the remaining G0 exit criteria: S0-1 merged with a building solution and coordinator review of this register; human chat approval of docs, backlog and assumptions is recorded above. **No Phase 1 work may start before the human's explicit G0 go.** A documentation merge is not that go.
 
 ## Metrics
 
