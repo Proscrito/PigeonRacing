@@ -27,8 +27,15 @@ public static class RaceResultCalculator
         var observations = new List<(TimerFact Fact, DateTimeOffset CorrectedUtc)>();
         var arrivals = ClockReconciler.Reconcile(timerFacts, observations);
         var nonQualifyingThrough = new Dictionary<string, long>(StringComparer.Ordinal);
+        var observationsByTimer = new Dictionary<string, List<(long Seq, DateTimeOffset Time)>>(StringComparer.Ordinal);
         foreach (var (fact, time) in observations)
         {
+            if (!observationsByTimer.TryGetValue(fact.TimerId, out var timerObservations))
+            {
+                observationsByTimer.Add(fact.TimerId, timerObservations = []);
+            }
+
+            timerObservations.Add((fact.Seq, time));
             if (time <= race.ReleaseAt)
             {
                 // Only consistent epochs supply evidence; observations are ordered by timer and sequence.
@@ -52,18 +59,9 @@ public static class RaceResultCalculator
                 continue;
             }
 
-            var earliestOnTimer = new Dictionary<string, long>(StringComparer.Ordinal);
-            foreach (var (fact, time) in observations)
-            {
-                if (time >= earliest)
-                {
-                    earliestOnTimer.TryAdd(fact.TimerId, fact.Seq);
-                }
-            }
-
             if (bird.Any(a => a.CorrectedUtc is null
                 && !IsBeforeBound(a.Arrival, nonQualifyingThrough)
-                && !IsAfterBound(a.Arrival, earliestOnTimer)))
+                && !IsAfterObservationAtOrAfter(a.Arrival, earliest.Value, observationsByTimer)))
             {
                 continue;
             }
@@ -85,8 +83,31 @@ public static class RaceResultCalculator
     private static bool IsBeforeBound(ArrivalFact arrival, Dictionary<string, long> bounds) =>
         bounds.TryGetValue(arrival.TimerId, out var seq) && arrival.Seq < seq;
 
-    private static bool IsAfterBound(ArrivalFact arrival, Dictionary<string, long> bounds) =>
-        bounds.TryGetValue(arrival.TimerId, out var seq) && arrival.Seq > seq;
+    // Evaluated only for unresolved arrivals; observations are in sequence order, so the scan stops at the arrival.
+    private static bool IsAfterObservationAtOrAfter(
+        ArrivalFact arrival, DateTimeOffset selected,
+        Dictionary<string, List<(long Seq, DateTimeOffset Time)>> observationsByTimer)
+    {
+        if (!observationsByTimer.TryGetValue(arrival.TimerId, out var timerObservations))
+        {
+            return false;
+        }
+
+        foreach (var (seq, time) in timerObservations)
+        {
+            if (seq >= arrival.Seq)
+            {
+                return false;
+            }
+
+            if (time >= selected)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     private static BigInteger SpeedNumerator(decimal distance)
     {
