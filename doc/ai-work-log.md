@@ -14,7 +14,7 @@ For each merged story, record its PR, role and actual model if known, estimate/a
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [S0-5 / #5](https://github.com/Proscrito/PigeonRacing/issues/5) | Unknown | Backlog agent / Unknown | 30 | Unknown | Unknown | Unknown | Unknown | Issue closure verified at `2026-12-11T13:16:30Z`. Coordinator reports card Done, 25 existing cards preserved, and all Project UI steps complete. Closure is not evidence of a PR merge or measured Actual. |
 | [S0-1 / #1](https://github.com/Proscrito/PigeonRacing/issues/1) | [#26](https://github.com/Proscrito/PigeonRacing/pull/26) | DevOps / Auto (underlying model not recorded) | 20 | Unknown | Unknown | Unknown | Unknown | Merged `2026-12-11T13:25:06Z` as `faf5fca379d3ad4dc765a285329bf9809eb293ec`. Copilot APPROVED exact head `1742b9ad222482d8b1eca425e0103bab6bd8732d`; zero unresolved threads. Coordinator inspected clean-clone Release build/test evidence. Actual is set by the orchestrator. |
-| [S0-6 / #6](https://github.com/Proscrito/PigeonRacing/issues/6) | [#27](https://github.com/Proscrito/PigeonRacing/pull/27) | Orchestrator (documentation worker) / Auto (underlying model not recorded) | 15 | Unknown | Unknown | Unknown | Unknown | Merged as `2c594765a1757c1eb4f52686cffd1df309a1f941` after a Copilot review of head `8f4017a0d18f54b3b6f4c766fe0f2565087c830f`. One current-head comment (S0-1 owner/estimate in this table) was still unresolved at merge; addressed in this follow-up. |
+| [S0-6 / #6](https://github.com/Proscrito/PigeonRacing/issues/6) | [#27](https://github.com/Proscrito/PigeonRacing/pull/27) | Orchestrator (documentation worker) / Auto (underlying model not recorded) | 15 | Unknown | Unknown | Unknown | Unknown | Merged `2026-12-11T13:29:56Z` as `2c594765a1757c1eb4f52686cffd1df309a1f941`, before the [final-head Copilot review](https://github.com/Proscrito/PigeonRacing/pull/27#pullrequestreview-6299480331) of `8f4017a0d18f54b3b6f4c766fe0f2565087c830f` arrived at `13:30:28Z`. Its one comment (S0-1 owner/estimate in this table) is addressed in this follow-up. |
 
 The planning documents are present on merged `origin/main` at `faeaa29da81bf9867597dfbabcf73160d70950ea` (`docs: merge Stage 1 planning documents`), verified by fetch and log. Their creation times, cost and review history are not reconstructed here.
 
@@ -32,7 +32,7 @@ The planning documents are present on merged `origin/main` at `faeaa29da81bf9867
 
 **Metrics:** 30 human-approved assumptions with source/rationale/planned-test mapping; 0/30 verified by executed behavioral tests. Other metrics below remain Unknown unless separately evidenced.
 
-**Corrections:** recover from GitHub state rather than retry backlog creation; preserve all existing cards; record the prior halt and monitoring limitation. Human approval (D01) and S0-1 merge/build are satisfied; S0-6 merged via [#27](https://github.com/Proscrito/PigeonRacing/pull/27), so G0 passed and Phase 1 started. #27 was merged with one unresolved current-head Copilot comment, a merge-checklist miss; it was fixed in a follow-up PR.
+**Corrections:** recover from GitHub state rather than retry backlog creation; preserve all existing cards; record the prior halt and monitoring limitation. Human approval (D01) and S0-1 merge/build are satisfied; S0-6 merged via [#27](https://github.com/Proscrito/PigeonRacing/pull/27), so G0 passed and Phase 1 started. Merge-checklist miss: #27 merged before its final-head Copilot review completed; that review's one comment was fixed in a follow-up PR.
 
 ## Metrics
 
