@@ -7,8 +7,10 @@ namespace PigeonRacing.IntegrationTests;
 
 public class SchemaBootstrapTests
 {
-    [Fact]
-    public async Task DatabaseBecomesReachableAfterStartup_BootstrapRecoversWithoutApiRestart()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task DatabaseBecomesReachableAfterStartup_BootstrapRecoversWithoutApiRestart(bool stalledConnection)
     {
         var configured = Environment.GetEnvironmentVariable("ConnectionStrings__PigeonRacing");
         Assert.SkipWhen(string.IsNullOrWhiteSpace(configured), "No PostgreSQL integration test connection configured.");
@@ -28,21 +30,36 @@ public class SchemaBootstrapTests
             listener = new TcpListener(IPAddress.Loopback, port);
             var settings = new NpgsqlConnectionStringBuilder(configured)
             {
-                Host = "127.0.0.1", Port = port, SearchPath = schema, Timeout = 1,
+                Host = "127.0.0.1", Port = port, SearchPath = schema, Timeout = stalledConnection ? 30 : 1,
                 SslMode = SslMode.Disable, Pooling = false
             };
             await using var application = HealthTests.CreateApplication(settings.ConnectionString);
-            using var client = application.CreateClient();
-            using var before = await client.GetAsync("/health/ready", ct);
-            using var live = await client.GetAsync("/health/live", ct);
-            Assert.Equal(HttpStatusCode.ServiceUnavailable, before.StatusCode);
-            Assert.Equal(HttpStatusCode.OK, live.StatusCode);
+            if (stalledConnection)
+            {
+                // Queue TCP connections without answering the PostgreSQL handshake.
+                listener.Start();
+            }
+
+            try
+            {
+                using var startupClient = await Task.Run(() => application.CreateClient(), ct)
+                    .WaitAsync(TimeSpan.FromSeconds(15), ct);
+                using var live = await startupClient.GetAsync("/health/live", ct);
+                Assert.Equal(HttpStatusCode.OK, live.StatusCode);
+                using var before = await startupClient.GetAsync("/health/ready", ct);
+                Assert.Equal(HttpStatusCode.ServiceUnavailable, before.StatusCode);
+            }
+            finally
+            {
+                listener.Stop();
+            }
 
             using var relayCancellation = CancellationTokenSource.CreateLinkedTokenSource(ct);
             listener.Start();
             var relay = RelayAsync(listener, Assert.IsType<string>(target.Host), target.Port, relayCancellation.Token);
             try
             {
+                using var client = application.CreateClient();
                 using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
                 deadline.CancelAfter(TimeSpan.FromSeconds(30));
                 while (true)

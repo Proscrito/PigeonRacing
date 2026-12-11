@@ -17,41 +17,26 @@ internal sealed class EventDatabase(IConfiguration configuration) : IDisposable
 internal sealed partial class InitializeEventSchema(
     EventDatabase database, ILogger<InitializeEventSchema> logger) : BackgroundService
 {
+    private readonly TaskCompletionSource firstAttempt = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
     public override async Task StartAsync(CancellationToken cancellationToken)
     {
-        if (database.DataSource is not { } dataSource)
-        {
-            return;
-        }
-
-        using var initialAttempt = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        initialAttempt.CancelAfter(TimeSpan.FromSeconds(3));
+        await base.StartAsync(cancellationToken);
         try
         {
-            await InitializeAsync(dataSource, initialAttempt.Token);
-            return;
+            await firstAttempt.Task.WaitAsync(TimeSpan.FromSeconds(3), cancellationToken);
         }
-        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        catch (TimeoutException)
         {
             LogInitialTimeout(logger);
         }
-        catch (NpgsqlException exception) when (exception.IsTransient && !cancellationToken.IsCancellationRequested)
-        {
-            LogRetry(logger, exception, 0);
-        }
-        catch (NpgsqlException exception) when (!cancellationToken.IsCancellationRequested)
-        {
-            LogInitializationFailure(logger, exception);
-            return;
-        }
-
-        await base.StartAsync(cancellationToken);
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         if (database.DataSource is not { } dataSource)
         {
+            firstAttempt.TrySetResult();
             return;
         }
 
@@ -71,6 +56,10 @@ internal sealed partial class InitializeEventSchema(
             {
                 LogInitializationFailure(logger, exception);
                 return;
+            }
+            finally
+            {
+                firstAttempt.TrySetResult();
             }
 
             await Task.Delay(delay, stoppingToken);
