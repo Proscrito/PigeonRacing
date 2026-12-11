@@ -13,6 +13,6 @@
 | [Agentic practices](team/agentic-practices.md) | Orchestrator, human lead | Team composition, models, agent setup, skills, context economy, estimation, metrics, quality control, recovery. |
 | Role guides: [Orchestrator](team/roles/orchestrator.md) · [Developer](team/roles/developer.md) · [DevOps](team/roles/devops.md) · [QA](team/roles/qa.md) | One role each | Role-specific responsibilities, workflow and checklists. |
 
-The human approved the assumptions register's policies on 2026-12-11 (D01); **G0 is not passed** until S0-1 is merged with a building solution and final reviews complete. Document merge alone does not authorize Phase 1. The strategy's `docs/` folder refers to this `doc/` folder.
+The human approved the assumptions register's policies on 2026-12-11 (D01); **G0 is not passed** until this S0-6 register's final review and merge are confirmed. Document merge alone does not authorize Phase 1. The strategy's `docs/` folder refers to this `doc/` folder.
 
 **Reading order for a new agent:** `AGENTS.md` (repository root) → own role guide → the assigned issue → only the documents/sections the issue links to.
