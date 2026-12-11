@@ -129,6 +129,12 @@
           "xunit.v3.runner.common": "[4.0.4]"
         }
       },
+      "pigeonracing.api": {
+        "type": "Project",
+        "dependencies": {
+          "PigeonRacing.Core": "[1.0.0, )"
+        }
+      },
       "pigeonracing.core": {
         "type": "Project"
       }
