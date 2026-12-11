@@ -34,8 +34,8 @@ Docker-only (no host SDK; on Windows run scripts with Git Bash):
 
 ```text
 docker compose up --build                                    # db, api (localhost:8080), simulator
-docker compose -f compose.yaml -f compose.test.yaml run --rm tests   # isolated test project
-scripts/test.sh                                              # same, then removes the test project
+docker compose -p pigeonracing-test -f compose.yaml -f compose.test.yaml run --rm --build tests
+scripts/test.sh                                              # same (isolated), then removes the test project
 scripts/smoke.sh                                             # readiness + down/up persistence check
 ```
 

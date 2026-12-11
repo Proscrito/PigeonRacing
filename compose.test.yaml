@@ -1,4 +1,4 @@
-# Usage: docker compose -f compose.yaml -f compose.test.yaml run --rm tests
+# Usage: scripts/test.sh, or docker compose -p pigeonracing-test -f compose.yaml -f compose.test.yaml run --rm --build tests
 # Separate project name and an in-memory database: never touches the normal `pigeonracing` data.
 name: pigeonracing-test
 

@@ -27,7 +27,7 @@ wait_for() {
   echo "ok: $description"
 }
 
-api_ready() { curl -fsS "$api_url/health/ready"; }
+api_ready() { curl -fsS --connect-timeout 5 --max-time 10 "$api_url/health/ready"; }
 simulator_sees_api() { docker compose logs --no-color simulator | grep -q "API ready"; }
 db_identifier() {
   docker compose exec -T db sh -c \
