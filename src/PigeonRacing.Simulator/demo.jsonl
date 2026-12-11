@@ -1,0 +1,10 @@
+{"type":"race","race_id":"PR-DEMO-RACE-01","release_at":"2026-06-01T08:00:00Z","entries":[{"ring":"PR-DEMO-RING-A","loft_id":"PR-DEMO-LOFT-A"},{"ring":"PR-DEMO-RING-B-OLD","loft_id":"PR-DEMO-LOFT-B"}],"distances_m":{"PR-DEMO-LOFT-A":30000,"PR-DEMO-LOFT-B":24000}}
+{"type":"arrival","timer_id":"PR-DEMO-TIMER-A","seq":1,"race_id":"PR-DEMO-RACE-01","ring":"PR-DEMO-RING-A","clock":"2026-06-01T07:55:00Z"}
+{"type":"arrival","timer_id":"PR-DEMO-TIMER-A","seq":2,"race_id":"PR-DEMO-RACE-01","ring":"PR-DEMO-RING-A","clock":"2026-06-01T08:20:00Z"}
+{"type":"arrival","timer_id":"PR-DEMO-TIMER-B","seq":2,"race_id":"PR-DEMO-RACE-01","ring":"PR-DEMO-RING-B-NEW","clock":"2026-06-01T00:10:00Z"}
+{"type":"arrival","timer_id":"PR-DEMO-TIMER-A","seq":2,"race_id":"PR-DEMO-RACE-01","ring":"PR-DEMO-RING-A","clock":"2026-06-01T08:20:00Z"}
+{"type":"arrival","timer_id":"PR-DEMO-TIMER-A","seq":3,"race_id":"PR-DEMO-RACE-01","ring":"PR-DEMO-RING-A","clock":"2026-06-01T08:25:00Z"}
+{"type":"arrival","timer_id":"PR-DEMO-TIMER-A","seq":4,"race_id":"PR-DEMO-RACE-01","ring":"PR-DEMO-RING-UNENTERED","clock":"2026-06-01T08:26:00Z"}
+{"type":"power_on","timer_id":"PR-DEMO-TIMER-B","seq":1,"clock":"2026-06-01T00:01:00Z"}
+{"type":"ring_replaced","old_ring":"PR-DEMO-RING-B-OLD","new_ring":"PR-DEMO-RING-B-NEW"}
+{"type":"clock_check","timer_id":"PR-DEMO-TIMER-B","seq":3,"clock":"2026-06-01T00:11:00Z","true_time":"2026-06-01T08:21:00Z"}
