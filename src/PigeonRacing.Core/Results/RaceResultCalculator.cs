@@ -27,7 +27,8 @@ public static class RaceResultCalculator
         var observations = new List<(TimerFact Fact, DateTimeOffset CorrectedUtc)>();
         var arrivals = ClockReconciler.Reconcile(timerFacts, observations);
         var nonQualifyingThrough = new Dictionary<string, long>(StringComparer.Ordinal);
-        var observationsByTimer = new Dictionary<string, List<(long Seq, DateTimeOffset Time)>>(StringComparer.Ordinal);
+        // Per timer, sequence-ordered observations with the latest corrected time seen so far.
+        var observationsByTimer = new Dictionary<string, List<(long Seq, DateTimeOffset LatestTime)>>(StringComparer.Ordinal);
         foreach (var (fact, time) in observations)
         {
             if (!observationsByTimer.TryGetValue(fact.TimerId, out var timerObservations))
@@ -35,7 +36,9 @@ public static class RaceResultCalculator
                 observationsByTimer.Add(fact.TimerId, timerObservations = []);
             }
 
-            timerObservations.Add((fact.Seq, time));
+            var latest = timerObservations.Count > 0 && timerObservations[^1].LatestTime > time
+                ? timerObservations[^1].LatestTime : time;
+            timerObservations.Add((fact.Seq, latest));
             if (time <= race.ReleaseAt)
             {
                 // Only consistent epochs supply evidence; observations are ordered by timer and sequence.
@@ -83,30 +86,32 @@ public static class RaceResultCalculator
     private static bool IsBeforeBound(ArrivalFact arrival, Dictionary<string, long> bounds) =>
         bounds.TryGetValue(arrival.TimerId, out var seq) && arrival.Seq < seq;
 
-    // Evaluated only for unresolved arrivals; observations are in sequence order, so the scan stops at the arrival.
+    // True when an earlier same-timer observation was at or after the selected arrival time.
     private static bool IsAfterObservationAtOrAfter(
         ArrivalFact arrival, DateTimeOffset selected,
-        Dictionary<string, List<(long Seq, DateTimeOffset Time)>> observationsByTimer)
+        Dictionary<string, List<(long Seq, DateTimeOffset LatestTime)>> observationsByTimer)
     {
         if (!observationsByTimer.TryGetValue(arrival.TimerId, out var timerObservations))
         {
             return false;
         }
 
-        foreach (var (seq, time) in timerObservations)
+        var low = 0;
+        var high = timerObservations.Count;
+        while (low < high)
         {
-            if (seq >= arrival.Seq)
+            var middle = low + ((high - low) / 2);
+            if (timerObservations[middle].Seq < arrival.Seq)
             {
-                return false;
+                low = middle + 1;
             }
-
-            if (time >= selected)
+            else
             {
-                return true;
+                high = middle;
             }
         }
 
-        return false;
+        return low > 0 && timerObservations[low - 1].LatestTime >= selected;
     }
 
     private static BigInteger SpeedNumerator(decimal distance)
