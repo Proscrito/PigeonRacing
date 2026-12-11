@@ -2,14 +2,13 @@ using System.Text;
 using System.Text.Json;
 using PigeonRacing.Api.Contracts;
 using PigeonRacing.Core.Facts;
+using PigeonRacing.Core.Results;
 using Xunit;
 
 namespace PigeonRacing.UnitTests.Results;
 
 public class GoldenInvariantTests
 {
-    private const string PendingCalculator = "Core results entry point pending S2-3 (#12).";
-
     private static readonly int[] Seeds = [17, 103, 2026];
 
     public static TheoryData<string, string, string> FinalRaces => new()
@@ -77,7 +76,7 @@ public class GoldenInvariantTests
         }
     }
 
-    [Theory(Skip = PendingCalculator)]
+    [Theory]
     [MemberData(nameof(FinalRaces))]
     [Trait("Assumption", "A13")]
     [Trait("Assumption", "A15")]
@@ -90,7 +89,7 @@ public class GoldenInvariantTests
         await AssertFinalResultsAsync(scenario, raceId, expectedFile, facts, cancellationToken);
     }
 
-    [Theory(Skip = PendingCalculator)]
+    [Theory]
     [MemberData(nameof(SeededRaces))]
     [Trait("Assumption", "A02")]
     [Trait("Assumption", "A08")]
@@ -110,14 +109,14 @@ public class GoldenInvariantTests
         using var oracle = await ReadJsonAsync(scenario, expectedFile, cancellationToken);
         var expected = oracle.RootElement.EnumerateArray().Select(row =>
             (row.GetProperty("ring").GetString()!, row.GetProperty("speed_m_per_min").GetDecimal())).ToArray();
-        var actual = CalculateResults(raceId, Accept(deliveries).ToArray());
+        var accepted = Accept(deliveries).ToArray();
+        var race = Assert.Single(accepted.OfType<RaceFact>(), fact => fact.RaceId == raceId);
+        var actual = RaceResultCalculator.Calculate(race, accepted.OfType<TimerFact>(), accepted.OfType<RingReplacedFact>())
+            .Select(result => (result.Ring, result.SpeedMPerMin)).ToArray();
 
-        Assert.Equal(expected, actual.ToArray());
+        Assert.True(expected.SequenceEqual(actual),
+            $"{scenario}/{raceId}: expected [{string.Join(", ", expected)}], actual [{string.Join(", ", actual)}].");
     }
-
-    private static IReadOnlyList<(string Ring, decimal SpeedMPerMin)> CalculateResults(
-        string raceId, IReadOnlyList<EventFact> facts) =>
-        throw new NotSupportedException(PendingCalculator);
 
     private static async Task<EventFact[]> ReadFactsAsync(string scenario, CancellationToken cancellationToken)
     {
