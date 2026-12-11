@@ -1,3 +1,5 @@
+using System.Buffers.Binary;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Npgsql;
@@ -8,31 +10,38 @@ namespace PigeonRacing.Api.Persistence;
 
 internal sealed class EventStore(EventDatabase database)
 {
-    // Store UTF-8 identity bytes for ordinal equality, including characters PostgreSQL text cannot hold.
-    // Keep payloads as json (not jsonb) to preserve escaped NUL and the original precision of domain values.
+    // Unique indexes use SHA-256 keys so unbounded identifiers fit PostgreSQL B-tree limits; full UTF-8 identities
+    // are stored beside them. When an append reports an existing key, FindAsync returns the stored fact and the
+    // caller compares it exactly, so a digest match with different identity text is a conflict, not a duplicate.
+    // Payloads are json (not jsonb) to preserve escaped NUL and the original precision of domain values.
     public async Task<bool> TryAppendAsync(
         NpgsqlConnection connection, NpgsqlTransaction transaction, EventFact fact, CancellationToken cancellationToken)
     {
         await using var command = CreateIdentityCommand(connection, transaction, fact, insert: true);
         switch (fact)
         {
-            case ArrivalFact arrival:
-                command.Parameters.AddWithValue("race_id", EncodeId(arrival.RaceId));
+            case RaceFact race:
+                command.Parameters.AddWithValue("race_id", Encode(race.RaceId));
                 break;
-            case TimerFact:
-                command.Parameters.AddWithValue("race_id", NpgsqlDbType.Bytea, DBNull.Value);
+            case TimerFact timer:
+                var raceId = (timer as ArrivalFact)?.RaceId;
+                command.Parameters.AddWithValue("timer_id", Encode(timer.TimerId));
+                command.Parameters.AddWithValue("event_type", timer switch
+                {
+                    ArrivalFact => "arrival",
+                    PowerOnFact => "power_on",
+                    ClockCheckFact => "clock_check",
+                    _ => throw new ArgumentOutOfRangeException(nameof(fact))
+                });
+                command.Parameters.AddWithValue("race_key", NpgsqlDbType.Bytea, raceId is null ? DBNull.Value : Digest(raceId));
+                command.Parameters.AddWithValue("race_id", NpgsqlDbType.Bytea, raceId is null ? DBNull.Value : Encode(raceId));
                 break;
-        }
-
-        if (fact is TimerFact)
-        {
-            command.Parameters.AddWithValue("event_type", fact switch
-            {
-                ArrivalFact => "arrival",
-                PowerOnFact => "power_on",
-                ClockCheckFact => "clock_check",
-                _ => throw new ArgumentOutOfRangeException(nameof(fact))
-            });
+            case RingReplacedFact replacement:
+                command.Parameters.AddWithValue("old_key", Digest(replacement.OldRing));
+                command.Parameters.AddWithValue("new_key", Digest(replacement.NewRing));
+                command.Parameters.AddWithValue("old_ring", Encode(replacement.OldRing));
+                command.Parameters.AddWithValue("new_ring", Encode(replacement.NewRing));
+                break;
         }
 
         if (fact is not RingReplacedFact)
@@ -81,21 +90,26 @@ internal sealed class EventStore(EventDatabase database)
         var command = identity switch
         {
             RaceFact => new NpgsqlCommand(insert
-                ? "INSERT INTO races (race_id, payload) VALUES (@race_id, @payload) ON CONFLICT (race_id) DO NOTHING"
-                : "SELECT payload FROM races WHERE race_id = @race_id", connection, transaction),
+                ? """
+                    INSERT INTO races (race_key, race_id, payload) VALUES (@race_key, @race_id, @payload)
+                    ON CONFLICT (race_key) DO NOTHING
+                    """
+                : "SELECT payload FROM races WHERE race_key = @race_key", connection, transaction),
             TimerFact => new NpgsqlCommand(insert
                 ? """
-                    INSERT INTO timer_events (timer_id, seq, event_type, race_id, payload)
-                    VALUES (@timer_id, @seq, @event_type, @race_id, @payload) ON CONFLICT (timer_id, seq) DO NOTHING
+                    INSERT INTO timer_events (timer_key, seq, timer_id, event_type, race_key, race_id, payload)
+                    VALUES (@timer_key, @seq, @timer_id, @event_type, @race_key, @race_id, @payload)
+                    ON CONFLICT (timer_key, seq) DO NOTHING
                     """
-                : "SELECT payload, event_type FROM timer_events WHERE timer_id = @timer_id AND seq = @seq",
+                : "SELECT payload, event_type FROM timer_events WHERE timer_key = @timer_key AND seq = @seq",
                 connection, transaction),
             RingReplacedFact => new NpgsqlCommand(insert
                 ? """
-                    INSERT INTO ring_replacements (old_ring, new_ring) VALUES (@old_ring, @new_ring)
-                    ON CONFLICT (old_ring, new_ring) DO NOTHING
+                    INSERT INTO ring_replacements (pair_key, old_key, new_key, old_ring, new_ring)
+                    VALUES (@pair_key, @old_key, @new_key, @old_ring, @new_ring)
+                    ON CONFLICT (pair_key) DO NOTHING
                     """
-                : "SELECT old_ring, new_ring FROM ring_replacements WHERE old_ring = @old_ring AND new_ring = @new_ring",
+                : "SELECT old_ring, new_ring FROM ring_replacements WHERE pair_key = @pair_key",
                 connection, transaction),
             _ => throw new ArgumentOutOfRangeException(nameof(identity))
         };
@@ -103,20 +117,33 @@ internal sealed class EventStore(EventDatabase database)
         switch (identity)
         {
             case RaceFact race:
-                command.Parameters.AddWithValue("race_id", EncodeId(race.RaceId));
+                command.Parameters.AddWithValue("race_key", Digest(race.RaceId));
                 break;
             case TimerFact timer:
-                command.Parameters.AddWithValue("timer_id", EncodeId(timer.TimerId));
+                command.Parameters.AddWithValue("timer_key", Digest(timer.TimerId));
                 command.Parameters.AddWithValue("seq", timer.Seq);
                 break;
             case RingReplacedFact replacement:
-                command.Parameters.AddWithValue("old_ring", EncodeId(replacement.OldRing));
-                command.Parameters.AddWithValue("new_ring", EncodeId(replacement.NewRing));
+                command.Parameters.AddWithValue("pair_key", PairDigest(replacement.OldRing, replacement.NewRing));
                 break;
         }
 
         return command;
     }
 
-    private static byte[] EncodeId(string value) => Encoding.UTF8.GetBytes(value);
+    private static byte[] Encode(string value) => Encoding.UTF8.GetBytes(value);
+
+    private static byte[] Digest(string value) => SHA256.HashData(Encode(value));
+
+    private static byte[] PairDigest(string oldRing, string newRing)
+    {
+        var oldBytes = Encode(oldRing);
+        var newBytes = Encode(newRing);
+        var buffer = new byte[8 + oldBytes.Length + newBytes.Length];
+        BinaryPrimitives.WriteInt32BigEndian(buffer, oldBytes.Length);
+        oldBytes.CopyTo(buffer, 4);
+        BinaryPrimitives.WriteInt32BigEndian(buffer.AsSpan(4 + oldBytes.Length), newBytes.Length);
+        newBytes.CopyTo(buffer, 8 + oldBytes.Length);
+        return SHA256.HashData(buffer);
+    }
 }

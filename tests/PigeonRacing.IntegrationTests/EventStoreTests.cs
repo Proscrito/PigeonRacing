@@ -77,24 +77,114 @@ public class EventStoreTests
         await using var schema = await TestSchema.CreateAsync(ct);
         await using var application = HealthTests.CreateApplication(schema.ConnectionString);
         using var client = application.CreateClient();
-        await using var connection = new NpgsqlConnection(schema.ConnectionString);
-        await connection.OpenAsync(ct);
-        await using var command = new NpgsqlCommand("""
-            INSERT INTO ring_replacements (old_ring, new_ring)
-            VALUES (convert_to('old', 'UTF8'), convert_to('new', 'UTF8'));
-            """, connection);
-        Assert.Equal(1, await command.ExecuteNonQueryAsync(ct));
+        var store = application.Services.GetRequiredService<EventStore>();
+        await using var connection = await store.OpenConnectionAsync(ct);
+        await using var transaction = await connection.BeginTransactionAsync(ct);
+        Assert.True(await store.TryAppendAsync(connection, transaction, new RingReplacedFact("old", "new"), ct));
 
-        command.CommandText = """
-            INSERT INTO ring_replacements (old_ring, new_ring)
-            VALUES (convert_to(@old, 'UTF8'), convert_to(@new, 'UTF8'));
-            """;
-        command.Parameters.AddWithValue("old", oldRing);
-        command.Parameters.AddWithValue("new", newRing);
-        var exception = await Assert.ThrowsAsync<PostgresException>(() => command.ExecuteNonQueryAsync(ct));
+        var exception = await Assert.ThrowsAsync<PostgresException>(() =>
+            store.TryAppendAsync(connection, transaction, new RingReplacedFact(oldRing, newRing), ct));
         Assert.Equal(PostgresErrorCodes.UniqueViolation, exception.SqlState);
     }
 
+    [Fact]
+    [Trait("Assumptions", "A18,A21")]
+    public async Task TenKilobyteIdentifiers_AreStoredInFullAndDeduplicated()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var schema = await TestSchema.CreateAsync(ct);
+        await using var application = HealthTests.CreateApplication(schema.ConnectionString);
+        using var client = application.CreateClient();
+        var random = new Random(20261211);
+        string LongId()
+        {
+            var bytes = new byte[7500];
+            random.NextBytes(bytes);
+            return Convert.ToBase64String(bytes);
+        }
+
+        var raceId = LongId();
+        var timerId = LongId();
+        var clock = new DateTimeOffset(2001, 1, 1, 12, 0, 0, TimeSpan.Zero);
+        var race = new RaceFact(raceId, clock, [new RaceEntry("ring", "loft")],
+            new Dictionary<string, decimal> { ["loft"] = 1000m });
+        var arrival = new ArrivalFact(timerId, 1, raceId, LongId(), clock);
+        var replacement = new RingReplacedFact(LongId(), LongId());
+        Assert.Equal(10_000, timerId.Length);
+
+        var store = application.Services.GetRequiredService<EventStore>();
+        await using var connection = await store.OpenConnectionAsync(ct);
+        await using var transaction = await connection.BeginTransactionAsync(ct);
+        Assert.True(await store.TryAppendAsync(connection, transaction, race, ct));
+        Assert.True(await store.TryAppendAsync(connection, transaction, arrival, ct));
+        Assert.True(await store.TryAppendAsync(connection, transaction, replacement, ct));
+        Assert.False(await store.TryAppendAsync(connection, transaction, race, ct));
+        Assert.False(await store.TryAppendAsync(connection, transaction, arrival, ct));
+        Assert.False(await store.TryAppendAsync(connection, transaction, replacement, ct));
+        await transaction.CommitAsync(ct);
+
+        await using var readTransaction = await connection.BeginTransactionAsync(ct);
+        Assert.Equal(raceId, Assert.IsType<RaceFact>(await store.FindAsync(connection, readTransaction, race, ct)).RaceId);
+        Assert.Equal(arrival, await store.FindAsync(connection, readTransaction, arrival, ct));
+        Assert.Equal(replacement, await store.FindAsync(connection, readTransaction, replacement, ct));
+        await using var stored = new NpgsqlCommand(
+            "SELECT convert_from(timer_id, 'UTF8') = @timer AND convert_from(race_id, 'UTF8') = @race FROM timer_events",
+            connection, readTransaction);
+        stored.Parameters.AddWithValue("timer", timerId);
+        stored.Parameters.AddWithValue("race", raceId);
+        Assert.Equal(true, await stored.ExecuteScalarAsync(ct));
+    }
+
+    [Fact]
+    [Trait("Assumptions", "A20")]
+    public async Task DigestMatchWithDifferentStoredIdentity_IsNotTreatedAsDuplicate()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var schema = await TestSchema.CreateAsync(ct);
+        await using var application = HealthTests.CreateApplication(schema.ConnectionString);
+        using var client = application.CreateClient();
+        var clock = new DateTimeOffset(2001, 1, 1, 12, 0, 0, TimeSpan.Zero);
+        var submitted = new PowerOnFact("timer-a", 1, clock);
+        var forged = submitted with { TimerId = "timer-forged" };
+        await using var connection = new NpgsqlConnection(schema.ConnectionString);
+        await connection.OpenAsync(ct);
+        await using var insert = new NpgsqlCommand("""
+            INSERT INTO timer_events (timer_key, seq, timer_id, event_type, payload)
+            VALUES (sha256(convert_to('timer-a', 'UTF8')), 1, convert_to('timer-forged', 'UTF8'), 'power_on', @payload::json)
+            """, connection);
+        insert.Parameters.AddWithValue("payload", System.Text.Json.JsonSerializer.Serialize(forged));
+        await insert.ExecuteNonQueryAsync(ct);
+
+        var store = application.Services.GetRequiredService<EventStore>();
+        await using var storeConnection = await store.OpenConnectionAsync(ct);
+        await using var transaction = await storeConnection.BeginTransactionAsync(ct);
+        Assert.False(await store.TryAppendAsync(storeConnection, transaction, submitted, ct));
+        var stored = await store.FindAsync(storeConnection, transaction, submitted, ct);
+        Assert.Equal(forged, stored);
+        Assert.NotEqual(submitted, stored);
+    }
+
+    [Fact]
+    public async Task ExistingTableWithoutIdentityConstraint_ReadinessFails()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var schema = await TestSchema.CreateAsync(ct);
+        await using (var connection = new NpgsqlConnection(schema.ConnectionString))
+        {
+            await connection.OpenAsync(ct);
+            await using var create = new NpgsqlCommand("""
+                CREATE TABLE timer_events (
+                    timer_key bytea NOT NULL, seq bigint NOT NULL, timer_id bytea NOT NULL, event_type text NOT NULL,
+                    race_key bytea, race_id bytea, payload json NOT NULL)
+                """, connection);
+            await create.ExecuteNonQueryAsync(ct);
+        }
+
+        await using var application = HealthTests.CreateApplication(schema.ConnectionString);
+        using var client = application.CreateClient();
+        using var ready = await client.GetAsync("/health/ready", ct);
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, ready.StatusCode);
+    }
     [Fact]
     public async Task RequiredTableUnavailable_ReadinessFailsButLivenessSucceeds()
     {
