@@ -24,11 +24,13 @@ public class PostEventsTests
     [Theory]
     [InlineData("truncated")]
     [InlineData("not-an-object")]
+    [InlineData("event-batch")]
     [InlineData("unknown-type")]
     [InlineData("missing-required-field")]
     [InlineData("non-utc")]
     [InlineData("negative-distance")]
-    [Trait("Assumptions", "A21,A22")]
+    [Trait("Assumption", "A21")]
+    [Trait("Assumption", "A22")]
     public async Task PostEvents_MalformedEvent_ReturnsBadRequestWithoutAppending(string @case)
     {
         var ct = TestContext.Current.CancellationToken;
@@ -39,6 +41,7 @@ public class PostEventsTests
         {
             "truncated" => """{"type":"power_on","timer_id":""",
             "not-an-object" => "[]",
+            "event-batch" => $"[{Arrival},{PowerOn}]",
             "unknown-type" => """{"type":"restart"}""",
             "missing-required-field" => """{"type":"power_on","timer_id":"Timer","clock":"2000-01-01T00:00:00Z"}""",
             "non-utc" => PowerOn.Replace("00:00:00Z", "00:00:00+02:00", StringComparison.Ordinal),
@@ -56,7 +59,10 @@ public class PostEventsTests
     }
 
     [Fact]
-    [Trait("Assumptions", "A19,A22,A30")]
+    [Trait("Assumption", "A18")]
+    [Trait("Assumption", "A19")]
+    [Trait("Assumption", "A22")]
+    [Trait("Assumption", "A30")]
     public async Task PostEvents_OutOfOrderFacts_ReturnOkAndPersist()
     {
         var ct = TestContext.Current.CancellationToken;
@@ -66,7 +72,11 @@ public class PostEventsTests
         await using var db = NpgsqlDataSource.Create(schema.ConnectionString);
 
         await AssertPostAsync(client, Arrival, HttpStatusCode.OK, ct);
-        Assert.Equal("race", await ReadScalarAsync<string>(db, "SELECT convert_from(race_id, 'UTF8') FROM timer_events", ct));
+        Assert.Equal(0L, await ReadScalarAsync<long>(db, "SELECT count(*) FROM races", ct));
+        Assert.Equal(["race:C"], await ReadScalarAsync<string[]>(db, """
+            SELECT array_agg(convert_from(race_id, 'UTF8') || ':' || (payload ->> 'Ring'))
+            FROM timer_events WHERE event_type = 'arrival'
+            """, ct));
         await AssertPostAsync(client, ClockCheck, HttpStatusCode.OK, ct);
         await AssertPostAsync(client, PowerOn, HttpStatusCode.OK, ct);
         await AssertPostAsync(client, PowerOn.Replace("\"Timer\"", "\"timer\"", StringComparison.Ordinal), HttpStatusCode.OK, ct);
@@ -83,7 +93,8 @@ public class PostEventsTests
     }
 
     [Fact]
-    [Trait("Assumptions", "A18,A21")]
+    [Trait("Assumption", "A18")]
+    [Trait("Assumption", "A21")]
     public async Task PostEvents_EquivalentRetry_ReturnsOkWithoutAppending()
     {
         var ct = TestContext.Current.CancellationToken;
@@ -109,8 +120,29 @@ public class PostEventsTests
         Assert.Equal([1L, 1L, 1L], counts);
     }
 
+    [Theory]
+    [InlineData("arrival", 50)]
+    [InlineData("clock_check", 30)]
+    [Trait("Assumption", "A18")]
+    [Trait("Assumption", "A21")]
+    public async Task PostEvents_TimerRetryWithEquivalentUtcTimestamps_ReturnsOkWithoutAppending(string eventType, int sequence)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var schema = await TestSchema.CreateAsync(ct);
+        await using var app = HealthTests.CreateApplication(schema.ConnectionString);
+        using var client = app.CreateClient();
+        await using var db = NpgsqlDataSource.Create(schema.ConnectionString);
+        var original = eventType == "arrival" ? Arrival : ClockCheck;
+
+        await AssertPostAsync(client, original, HttpStatusCode.OK, ct);
+        await AssertPostAsync(client, original.Replace("Z\"", "+00:00\"", StringComparison.Ordinal), HttpStatusCode.OK, ct);
+
+        Assert.Equal([$"Timer:{sequence}:{eventType}"], await ReadTimerIdentitiesAsync(db, ct));
+    }
+
     [Fact]
-    [Trait("Assumptions", "A18,A20")]
+    [Trait("Assumption", "A18")]
+    [Trait("Assumption", "A20")]
     public async Task PostEvents_ConflictingIdentity_ReturnsConflictAndPreservesAcceptedFact()
     {
         var ct = TestContext.Current.CancellationToken;
@@ -132,7 +164,8 @@ public class PostEventsTests
     }
 
     [Fact]
-    [Trait("Assumptions", "A20,A21")]
+    [Trait("Assumption", "A20")]
+    [Trait("Assumption", "A21")]
     public async Task PostEvents_MatchingDigestWithDifferentIdentity_ReturnsConflict()
     {
         var ct = TestContext.Current.CancellationToken;
@@ -154,7 +187,55 @@ public class PostEventsTests
     }
 
     [Fact]
-    [Trait("Assumptions", "A05,A20")]
+    [Trait("Assumption", "A20")]
+    public async Task PostEvents_RaceDigestCollision_ReturnsConflictAndPreservesAcceptedRace()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var schema = await TestSchema.CreateAsync(ct);
+        await using var app = HealthTests.CreateApplication(schema.ConnectionString);
+        using var client = app.CreateClient();
+        await using var db = NpgsqlDataSource.Create(schema.ConnectionString);
+        await using var witness = db.CreateCommand("""
+            INSERT INTO races (race_key, race_id, payload)
+            VALUES (sha256('race'::bytea), 'other'::bytea,
+                    '{"RaceId":"other","ReleaseAt":"2026-06-01T07:00:00Z",
+                      "Entries":[{"Ring":"A","LoftId":"loft-a"},{"Ring":"B","LoftId":"loft-b"}],
+                      "DistancesM":{"loft-a":1000.25,"loft-b":900}}'::json)
+            """);
+        Assert.Equal(1, await witness.ExecuteNonQueryAsync(ct));
+
+        await AssertPostAsync(client, Race, HttpStatusCode.Conflict, ct);
+
+        Assert.Equal(["other:other"], await ReadScalarAsync<string[]>(db, """
+            SELECT array_agg(convert_from(race_id, 'UTF8') || ':' || (payload ->> 'RaceId')) FROM races
+            """, ct));
+    }
+
+    [Fact]
+    [Trait("Assumption", "A20")]
+    public async Task PostEvents_ReplacementPairDigestCollision_ReturnsConflictAndPreservesAcceptedLink()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var schema = await TestSchema.CreateAsync(ct);
+        await using var app = HealthTests.CreateApplication(schema.ConnectionString);
+        using var client = app.CreateClient();
+        await using var db = NpgsqlDataSource.Create(schema.ConnectionString);
+        // The pair key belongs to A -> B; neither endpoint key collides with X -> Y.
+        await using var witness = db.CreateCommand("""
+            INSERT INTO ring_replacements (pair_key, old_key, new_key, old_ring, new_ring)
+            VALUES (sha256(int4send(1) || 'A'::bytea || int4send(1) || 'B'::bytea),
+                    sha256('X'::bytea), sha256('Y'::bytea), 'X'::bytea, 'Y'::bytea)
+            """);
+        Assert.Equal(1, await witness.ExecuteNonQueryAsync(ct));
+
+        await AssertPostAsync(client, RingLink("A", "B"), HttpStatusCode.Conflict, ct);
+
+        Assert.Equal(["X:Y"], await ReadReplacementEdgesAsync(db, ct));
+    }
+
+    [Fact]
+    [Trait("Assumption", "A05")]
+    [Trait("Assumption", "A20")]
     public async Task PostEvents_ReplacementEndpointDigestCollision_ReturnsConflict()
     {
         var ct = TestContext.Current.CancellationToken;
@@ -175,7 +256,9 @@ public class PostEventsTests
     }
 
     [Fact]
-    [Trait("Assumptions", "A02,A05,A20")]
+    [Trait("Assumption", "A02")]
+    [Trait("Assumption", "A05")]
+    [Trait("Assumption", "A20")]
     public async Task PostEvents_InvalidReplacement_ReturnsConflictWithoutAppending()
     {
         var ct = TestContext.Current.CancellationToken;
@@ -194,24 +277,53 @@ public class PostEventsTests
     }
 
     [Fact]
-    [Trait("Assumptions", "A05,A20")]
+    [Trait("Assumption", "A05")]
+    [Trait("Assumption", "A20")]
     public async Task PostEvents_ConcurrentCycleFormingReplacements_CommitExactlyOneLink()
     {
         var ct = TestContext.Current.CancellationToken;
         await using var schema = await TestSchema.CreateAsync(ct);
+        await using var db = NpgsqlDataSource.Create(schema.ConnectionString);
+        var (first, second) = await PostConcurrentlyAsync(schema, db, "LOCK TABLE ring_replacements IN SHARE MODE",
+            RingLink("A", "B"), RingLink("B", "A"), ct);
+
+        var firstWon = first == HttpStatusCode.OK;
+        Assert.Equal(HttpStatusCode.OK, firstWon ? first : second);
+        Assert.Equal(HttpStatusCode.Conflict, firstWon ? second : first);
+        Assert.Equal([firstWon ? "A:B" : "B:A"], await ReadReplacementEdgesAsync(db, ct));
+    }
+
+    [Fact]
+    [Trait("Assumption", "A18")]
+    [Trait("Assumption", "A30")]
+    public async Task PostEvents_ConcurrentIdenticalArrivals_BothReturnOkAndCommitOneFact()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var schema = await TestSchema.CreateAsync(ct);
+        await using var db = NpgsqlDataSource.Create(schema.ConnectionString);
+        var (first, second) = await PostConcurrentlyAsync(schema, db, "LOCK TABLE timer_events IN SHARE MODE",
+            Arrival, Arrival, ct);
+
+        Assert.Equal(HttpStatusCode.OK, first);
+        Assert.Equal(HttpStatusCode.OK, second);
+        Assert.Equal(["Timer:50:arrival"], await ReadTimerIdentitiesAsync(db, ct));
+    }
+
+    private static async Task<(HttpStatusCode First, HttpStatusCode Second)> PostConcurrentlyAsync(
+        TestSchema schema, NpgsqlDataSource db, string gateSql, string firstBody, string secondBody, CancellationToken ct)
+    {
         var settings = new NpgsqlConnectionStringBuilder(schema.ConnectionString) { ApplicationName = Guid.NewGuid().ToString("N") };
         await using var app = HealthTests.CreateApplication(settings.ConnectionString);
         using var client = app.CreateClient();
-        await using var db = NpgsqlDataSource.Create(schema.ConnectionString);
         await using var gateConnection = await db.OpenConnectionAsync(ct);
         await using var gate = await gateConnection.BeginTransactionAsync(ct);
         // Allow both requests to read facts, but hold their INSERTs until both are waiting in PostgreSQL.
-        await using var lockTable = new NpgsqlCommand("LOCK TABLE ring_replacements IN SHARE MODE", gateConnection, gate);
+        await using var lockTable = new NpgsqlCommand(gateSql, gateConnection, gate);
         await lockTable.ExecuteNonQueryAsync(ct);
-        var firstTask = PostAsync(client, RingLink("A", "B"), ct);
-        var secondTask = PostAsync(client, RingLink("B", "A"), ct);
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
         deadline.CancelAfter(TimeSpan.FromSeconds(10));
+        var firstTask = PostAsync(client, firstBody, deadline.Token);
+        var secondTask = PostAsync(client, secondBody, deadline.Token);
         try
         {
             await using var observer = await db.OpenConnectionAsync(deadline.Token);
@@ -235,10 +347,7 @@ public class PostEventsTests
 
         using var first = await firstTask;
         using var second = await secondTask;
-        var firstWon = first.StatusCode == HttpStatusCode.OK;
-        Assert.Equal(HttpStatusCode.OK, firstWon ? first.StatusCode : second.StatusCode);
-        Assert.Equal(HttpStatusCode.Conflict, firstWon ? second.StatusCode : first.StatusCode);
-        Assert.Equal([firstWon ? "A:B" : "B:A"], await ReadReplacementEdgesAsync(db, ct));
+        return (first.StatusCode, second.StatusCode);
     }
 
     private static string RingLink(string oldRing, string newRing) =>
@@ -270,6 +379,12 @@ public class PostEventsTests
         ReadScalarAsync<string[]>(db, """
             SELECT array_agg(convert_from(old_ring, 'UTF8') || ':' || convert_from(new_ring, 'UTF8') ORDER BY old_ring)
             FROM ring_replacements
+            """, ct);
+
+    private static Task<string[]> ReadTimerIdentitiesAsync(NpgsqlDataSource db, CancellationToken ct) =>
+        ReadScalarAsync<string[]>(db, """
+            SELECT array_agg(convert_from(timer_id, 'UTF8') || ':' || seq || ':' || event_type ORDER BY timer_id, seq)
+            FROM timer_events
             """, ct);
 
     private static async Task<T> ReadScalarAsync<T>(NpgsqlDataSource db, string sql, CancellationToken ct)
