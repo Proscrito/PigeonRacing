@@ -16,6 +16,9 @@ app.MapPost("/events", PostEventsEndpoint.HandleAsync)
     .WithName("PostEvents")
     .ProducesProblem(StatusCodes.Status400BadRequest)
     .ProducesProblem(StatusCodes.Status409Conflict);
+app.MapGet("/races/{raceId}/results", GetRaceResultsEndpoint.HandleAsync)
+    .WithName("GetRaceResults")
+    .ProducesProblem(StatusCodes.Status404NotFound);
 app.Run();
 
 public partial class Program;

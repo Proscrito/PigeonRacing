@@ -78,6 +78,44 @@ internal sealed class EventStore(EventDatabase database)
             ?? throw new InvalidDataException("Stored event payload is null.");
     }
 
+    public async Task<RaceFact?> FindRaceAsync(
+        NpgsqlConnection connection, NpgsqlTransaction transaction, string raceId, CancellationToken cancellationToken)
+    {
+        await using var command = new NpgsqlCommand("SELECT payload FROM races WHERE race_key = @race_key", connection, transaction);
+        command.Parameters.AddWithValue("race_key", Digest(raceId));
+        return await command.ExecuteScalarAsync(cancellationToken) is string payload
+            ? JsonSerializer.Deserialize<RaceFact>(payload) ?? throw new InvalidDataException("Stored race payload is null.")
+            : null;
+    }
+
+    // Complete histories of every timer that recorded an arrival in the race, so clock epochs reconcile fully.
+    public async Task<IReadOnlyList<TimerFact>> ReadRaceTimerFactsAsync(
+        NpgsqlConnection connection, NpgsqlTransaction transaction, string raceId, CancellationToken cancellationToken)
+    {
+        await using var command = new NpgsqlCommand("""
+            SELECT payload, event_type FROM timer_events
+            WHERE timer_key IN (SELECT timer_key FROM timer_events WHERE race_key = @race_key)
+            ORDER BY timer_id, seq
+            """, connection, transaction);
+        command.Parameters.AddWithValue("race_key", Digest(raceId));
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        var facts = new List<TimerFact>();
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            var factType = reader.GetString(1) switch
+            {
+                "arrival" => typeof(ArrivalFact),
+                "power_on" => typeof(PowerOnFact),
+                "clock_check" => typeof(ClockCheckFact),
+                _ => throw new InvalidDataException("Unknown stored timer event type.")
+            };
+            facts.Add((TimerFact?)JsonSerializer.Deserialize(reader.GetString(0), factType)
+                ?? throw new InvalidDataException("Stored event payload is null."));
+        }
+
+        return facts;
+    }
+
     public async Task LockReplacementsAsync(
         NpgsqlConnection connection, NpgsqlTransaction transaction, CancellationToken cancellationToken)
     {
