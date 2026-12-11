@@ -64,9 +64,7 @@ internal sealed class EventStore(EventDatabase database)
 
         if (identity is RingReplacedFact)
         {
-            return new RingReplacedFact(
-                Encoding.UTF8.GetString(reader.GetFieldValue<byte[]>(0)),
-                Encoding.UTF8.GetString(reader.GetFieldValue<byte[]>(1)));
+            return ReadReplacement(reader);
         }
 
         var factType = identity is RaceFact ? typeof(RaceFact) : reader.GetString(1) switch
@@ -78,6 +76,28 @@ internal sealed class EventStore(EventDatabase database)
         };
         return (EventFact?)JsonSerializer.Deserialize(reader.GetString(0), factType)
             ?? throw new InvalidDataException("Stored event payload is null.");
+    }
+
+    public async Task LockReplacementsAsync(
+        NpgsqlConnection connection, NpgsqlTransaction transaction, CancellationToken cancellationToken)
+    {
+        // All replacement writers must take this lock before reading the graph. The bootstrap lock uses key 1.
+        await using var command = new NpgsqlCommand("SELECT pg_advisory_xact_lock(183524281, 2)", connection, transaction);
+        await command.ExecuteNonQueryAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<RingReplacedFact>> ReadReplacementsAsync(
+        NpgsqlConnection connection, NpgsqlTransaction transaction, CancellationToken cancellationToken)
+    {
+        await using var command = new NpgsqlCommand("SELECT old_ring, new_ring FROM ring_replacements", connection, transaction);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        var replacements = new List<RingReplacedFact>();
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            replacements.Add(ReadReplacement(reader));
+        }
+
+        return replacements;
     }
 
     public ValueTask<NpgsqlConnection> OpenConnectionAsync(CancellationToken cancellationToken) =>
@@ -132,6 +152,10 @@ internal sealed class EventStore(EventDatabase database)
     }
 
     private static byte[] Encode(string value) => Encoding.UTF8.GetBytes(value);
+
+    private static RingReplacedFact ReadReplacement(NpgsqlDataReader reader) =>
+        new(Encoding.UTF8.GetString(reader.GetFieldValue<byte[]>(0)),
+            Encoding.UTF8.GetString(reader.GetFieldValue<byte[]>(1)));
 
     private static byte[] Digest(string value) => SHA256.HashData(Encode(value));
 
