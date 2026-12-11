@@ -4,6 +4,7 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="xunit.v3" />
+    <ProjectReference Include="..\..\src\PigeonRacing.Api\PigeonRacing.Api.csproj" />
     <ProjectReference Include="..\..\src\PigeonRacing.Core\PigeonRacing.Core.csproj" />
   </ItemGroup>
 </Project>
