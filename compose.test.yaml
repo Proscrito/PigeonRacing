@@ -1,0 +1,23 @@
+# Usage: docker compose -f compose.yaml -f compose.test.yaml run --rm tests
+# Separate project name and an in-memory database: never touches the normal `pigeonracing` data.
+name: pigeonracing-test
+
+services:
+  db:
+    volumes: !reset []
+    tmpfs:
+      - /var/lib/postgresql/data
+
+  api:
+    ports: !reset []
+
+  tests:
+    profiles: ["test"]
+    build:
+      context: .
+      dockerfile: tests/Dockerfile
+    environment:
+      PIGEONRACING_API_URL: http://api:8080
+      ConnectionStrings__PigeonRacing: Host=db;Database=pigeonracing;Username=pigeonracing;Password=pigeonracing-local
+    depends_on:
+      - api
