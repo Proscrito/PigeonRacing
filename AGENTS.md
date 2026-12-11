@@ -77,6 +77,9 @@ Follow [issue-to-merge](doc/team/handbook.md#5-workflow-issue-to-merge) and
 [review duties](doc/team/handbook.md#6-code-review): one story per PR, focused commits with
 Conventional Commit scope and `Refs #N`, exact verification evidence, and notes for the next agent.
 Only the orchestrator merges (merge commits) and updates Project status after backlog setup.
-Until S0-3 merges, local evidence is the bootstrap gate; until S0-4 merges, request Copilot review manually.
-DevOps starts each S0-1 through S0-4 successor only after the orchestrator confirms its predecessor merged.
+Ruleset `main`: PR required, threads resolved, required checks `build-test`, `integration`,
+`smoke (ubuntu-24.04)` (not strict); Copilot reviews every ready PR and push automatically.
+`scripts/pr-status.sh <pr>` prints required checks, whether Copilot reviewed the head commit, and
+unresolved threads; exit 0 means ready for the orchestrator gate.
+Agent profiles: `.github/agents/{developer,qa,devops}.agent.md`.
 Report blockers and completed PRs to the orchestrator; do not silently retry flaky failures.
