@@ -16,6 +16,7 @@ query='query($owner: String!, $name: String!, $pr: Int!) {
       title state isDraft headRefOid
       reviews(last: 100) { nodes { author { login } state submittedAt commit { oid } } }
       reviewThreads(first: 100) {
+        totalCount
         nodes { isResolved path line comments(first: 1) { nodes { author { login } url body } } }
       }
     }
@@ -30,6 +31,7 @@ jq_filter='.data.repository.pullRequest as $p
     "COPILOT_HEAD\t\([$c[] | select(.commit.oid == $p.headRefOid)] | last | if . == null then "" else "\(.state) at \(.submittedAt)" end)",
     "COPILOT_LAST\t\($c | last | if . == null then "never" else "\(.commit.oid[0:7]) at \(.submittedAt)" end)",
     "UNRESOLVED\t\([$p.reviewThreads.nodes[] | select(.isResolved | not)] | length)",
+    "THREADS_TOTAL\t\($p.reviewThreads.totalCount)",
     ($p.reviewThreads.nodes[] | select(.isResolved | not) | .comments.nodes[0] as $m
       | "THREAD\t- \(.path):\(.line // "?") \($m.author.login): \($m.body | split("\n")[0] | .[0:120])  \($m.url)")'
 summary="$(gh api graphql -F owner='{owner}' -F name='{repo}' -F pr="$pr" -f query="$query" --jq "$jq_filter")"
@@ -67,6 +69,19 @@ value THREAD
 unresolved="$(value UNRESOLVED)"
 echo "-> $unresolved unresolved"
 [[ "$unresolved" == "0" ]] || ready=false
+threads_total="$(value THREADS_TOTAL)"
+if (( threads_total > 100 )); then
+  echo "-> only the first 100 of $threads_total threads were inspected; check the PR manually"
+  ready=false
+fi
+
+# Checks and reviews come from separate requests; fail closed if a push landed in between.
+current_head="$(gh pr view "$pr" --json headRefOid --jq .headRefOid)"
+if [[ "$current_head" != "$head" ]]; then
+  echo
+  echo "-> head moved from ${head:0:7} to ${current_head:0:7} during the check; rerun"
+  ready=false
+fi
 
 echo
 if $ready; then
