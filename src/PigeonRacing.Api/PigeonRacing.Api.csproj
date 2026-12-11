@@ -1,5 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
   <ItemGroup>
+    <InternalsVisibleTo Include="PigeonRacing.IntegrationTests" />
+    <PackageReference Include="Npgsql" />
     <ProjectReference Include="..\PigeonRacing.Core\PigeonRacing.Core.csproj" />
   </ItemGroup>
 </Project>
