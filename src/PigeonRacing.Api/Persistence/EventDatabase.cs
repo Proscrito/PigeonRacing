@@ -15,25 +15,68 @@ internal sealed class EventDatabase(IConfiguration configuration) : IDisposable
 }
 
 internal sealed partial class InitializeEventSchema(
-    EventDatabase database, ILogger<InitializeEventSchema> logger) : IHostedService
+    EventDatabase database, ILogger<InitializeEventSchema> logger) : BackgroundService
 {
-    public async Task StartAsync(CancellationToken cancellationToken)
+    private readonly TaskCompletionSource firstAttempt = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    public override async Task StartAsync(CancellationToken cancellationToken)
+    {
+        await base.StartAsync(cancellationToken);
+        try
+        {
+            await firstAttempt.Task.WaitAsync(TimeSpan.FromSeconds(3), cancellationToken);
+        }
+        catch (TimeoutException)
+        {
+            LogInitialTimeout(logger);
+        }
+    }
+
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         if (database.DataSource is not { } dataSource)
         {
+            firstAttempt.TrySetResult();
             return;
         }
 
-        try
+        var delay = TimeSpan.FromMilliseconds(250);
+        while (!stoppingToken.IsCancellationRequested)
         {
-            await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
-            await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
-            await using var command = connection.CreateCommand();
-            command.Transaction = transaction;
-            // Serialize bootstrap across API instances; PostgreSQL releases this lock on commit or rollback.
-            command.CommandText = "SELECT pg_advisory_xact_lock(183524281, 1)";
-            await command.ExecuteNonQueryAsync(cancellationToken);
-            command.CommandText = """
+            try
+            {
+                await InitializeAsync(dataSource, stoppingToken);
+                return;
+            }
+            catch (NpgsqlException exception) when (exception.IsTransient && !stoppingToken.IsCancellationRequested)
+            {
+                LogRetry(logger, exception, delay.TotalSeconds);
+            }
+            catch (NpgsqlException exception) when (!stoppingToken.IsCancellationRequested)
+            {
+                LogInitializationFailure(logger, exception);
+                return;
+            }
+            finally
+            {
+                firstAttempt.TrySetResult();
+            }
+
+            await Task.Delay(delay, stoppingToken);
+            delay = TimeSpan.FromSeconds(Math.Min(delay.TotalSeconds * 2, 5));
+        }
+    }
+
+    private static async Task InitializeAsync(NpgsqlDataSource dataSource, CancellationToken cancellationToken)
+    {
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+        await using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        // Serialize bootstrap across API instances; PostgreSQL releases this lock on commit or rollback.
+        command.CommandText = "SELECT pg_advisory_xact_lock(183524281, 1)";
+        await command.ExecuteNonQueryAsync(cancellationToken);
+        command.CommandText = """
                 CREATE TABLE IF NOT EXISTS races (
                     race_key bytea PRIMARY KEY,
                     race_id bytea NOT NULL,
@@ -58,18 +101,17 @@ internal sealed partial class InitializeEventSchema(
                     new_ring bytea NOT NULL
                 );
                 """;
-            await command.ExecuteNonQueryAsync(cancellationToken);
-            await transaction.CommitAsync(cancellationToken);
-        }
-        catch (NpgsqlException exception) when (!cancellationToken.IsCancellationRequested)
-        {
-            LogInitializationFailure(logger, exception);
-        }
+        await command.ExecuteNonQueryAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
     }
 
-    public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Event schema initialization failed transiently. Retrying in {DelaySeconds} seconds.")]
+    private static partial void LogRetry(ILogger logger, Exception exception, double delaySeconds);
 
-    [LoggerMessage(Level = LogLevel.Error, Message = "Event schema initialization failed. Restart the API after repairing database access.")]
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Initial schema attempt timed out. Continuing initialization in the background.")]
+    private static partial void LogInitialTimeout(ILogger logger);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Event schema initialization failed permanently. Repair the schema or database configuration and restart the API.")]
     private static partial void LogInitializationFailure(ILogger logger, Exception exception);
 }
 
