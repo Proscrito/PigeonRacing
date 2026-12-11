@@ -24,14 +24,15 @@ public static class RaceResultCalculator
 
         var identity = new BirdIdentityIndex(replacements);
         var entries = identity.IndexEntries(race);
-        var arrivals = ClockReconciler.Reconcile(timerFacts);
+        var observations = new List<(TimerFact Fact, DateTimeOffset CorrectedUtc)>();
+        var arrivals = ClockReconciler.Reconcile(timerFacts, observations);
         var nonQualifyingThrough = new Dictionary<string, long>(StringComparer.Ordinal);
-        foreach (var observation in arrivals)
+        foreach (var (fact, time) in observations)
         {
-            if (observation.CorrectedUtc is { } time && time <= race.ReleaseAt)
+            if (time <= race.ReleaseAt)
             {
-                // Reconciliation emits each timer in sequence order, including observations from other races.
-                nonQualifyingThrough[observation.Arrival.TimerId] = observation.Arrival.Seq;
+                // Only consistent epochs supply evidence; observations are ordered by timer and sequence.
+                nonQualifyingThrough[fact.TimerId] = fact.Seq;
             }
         }
 
@@ -52,11 +53,11 @@ public static class RaceResultCalculator
             }
 
             var earliestOnTimer = new Dictionary<string, long>(StringComparer.Ordinal);
-            foreach (var observation in bird)
+            foreach (var (fact, time) in observations)
             {
-                if (observation.CorrectedUtc == earliest)
+                if (time >= earliest)
                 {
-                    earliestOnTimer[observation.Arrival.TimerId] = observation.Arrival.Seq;
+                    earliestOnTimer.TryAdd(fact.TimerId, fact.Seq);
                 }
             }
 

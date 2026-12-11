@@ -45,10 +45,10 @@ public class RaceResultCalculatorTests
         [
             new PowerOnFact(unknownTimer, 1, Release),
             Arrival(unknownTimer, 2, "successor", -10),
-            new PowerOnFact("timer", 3, Release),
+            new PowerOnFact("timer", 3, Release.AddMinutes(preReleaseBound ? -2 : 1)),
             Arrival("timer", 4, "other-bird", preReleaseBound ? -1 : 1, "other"),
             Arrival("timer", 5, "A", 10),
-            new ClockCheckFact("timer", 6, Release, Release)
+            new ClockCheckFact("timer", 6, Release.AddMinutes(11), Release.AddMinutes(11))
         ];
 
         var results = RaceResultCalculator.Calculate(race, history, [new("A", "successor")]);
@@ -81,6 +81,95 @@ public class RaceResultCalculatorTests
         if (sameTimer)
         {
             Assert.Equal(new RaceResult("A", 500m), Assert.Single(results));
+        }
+        else
+        {
+            Assert.Empty(results);
+        }
+    }
+
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    [Trait("Assumption", "A12")]
+    [Trait("Assumption", "A13")]
+    public void Calculate_PreReleaseCheckBoundsOnlyWhenItsEpochIsConsistent(bool conflict, bool sameTimer)
+    {
+        var boundTimer = sameTimer ? "timer" : "other";
+        TimerFact[] history =
+        [
+            new PowerOnFact("timer", 1, Release),
+            Arrival("timer", 2, "A", -20),
+            new PowerOnFact(boundTimer, 3, Release),
+            new ClockCheckFact(boundTimer, 4, Release, Release.AddMinutes(-5)),
+            new ClockCheckFact(boundTimer, 5, Release.AddMinutes(1), Release.AddMinutes(conflict ? -3 : -4)),
+            Arrival("selected", 1, "A", 10)
+        ];
+
+        var results = RaceResultCalculator.Calculate(Race(new RaceEntry("A", "loft")), history.Reverse(), []);
+        if (!conflict && sameTimer)
+        {
+            Assert.Equal(new RaceResult("A", 100m), Assert.Single(results));
+        }
+        else
+        {
+            Assert.Empty(results);
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    [Trait("Assumption", "A12")]
+    [Trait("Assumption", "A13")]
+    public void Calculate_ContradictoryCheckCannotSupplyEitherSequenceBound(bool preRelease)
+    {
+        TimerFact[] history = preRelease
+            ? [
+                new PowerOnFact("timer", 1, Release),
+                Arrival("timer", 2, "A", 1),
+                new PowerOnFact("timer", 3, Release),
+                new ClockCheckFact("timer", 4, Release, Release.AddMinutes(-5)),
+                new ClockCheckFact("timer", 5, Release, Release.AddMinutes(5)),
+                Arrival("selected", 1, "A", 10)
+            ]
+            : [
+                new ClockCheckFact("timer", 1, Release, Release.AddMinutes(15)),
+                new PowerOnFact("timer", 2, Release),
+                Arrival("timer", 3, "A", 1),
+                Arrival("selected", 1, "A", 10)
+            ];
+
+        Assert.Empty(RaceResultCalculator.Calculate(Race(new RaceEntry("A", "loft")), history, []));
+    }
+
+    [Theory]
+    [InlineData(9, false)]
+    [InlineData(10, false)]
+    [InlineData(15, false)]
+    [InlineData(15, true)]
+    [Trait("Assumption", "A13")]
+    public void Calculate_UsesFirstSameTimerObservationAtOrAfterSelectedArrival(int boundMinutes, bool check)
+    {
+        TimerFact bound = check
+            ? new ClockCheckFact("timer", 1, Release.AddMinutes(boundMinutes), Release.AddMinutes(boundMinutes))
+            : Arrival("timer", 1, "other-bird", boundMinutes, "other-race");
+        TimerFact[] history =
+        [
+            Arrival("selected", 1, "A", 10),
+            bound,
+            new PowerOnFact("timer", 2, Release),
+            Arrival("timer", 3, "A", 1),
+            new PowerOnFact("timer", 4, Release),
+            new ClockCheckFact("timer", 5, Release, Release.AddMinutes(boundMinutes)),
+            Arrival("timer", 6, "other-bird", 0, "other-race")
+        ];
+
+        var results = RaceResultCalculator.Calculate(Race(new RaceEntry("A", "loft")), history.Reverse(), []);
+        if (boundMinutes >= 10)
+        {
+            Assert.Equal(new RaceResult("A", 100m), Assert.Single(results));
         }
         else
         {
