@@ -1,6 +1,6 @@
 """Black-box simulator checks against an isolated loopback HTTP receiver."""
 
-from contextlib import closing, contextmanager
+from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
 import os
@@ -46,7 +46,7 @@ def capture(statuses=(), ready_statuses=()):
         def log_message(self, *_):
             pass
 
-    with closing(HTTPServer(("127.0.0.1", 0), Receiver)) as server:
+    with HTTPServer(("127.0.0.1", 0), Receiver) as server:
         thread = Thread(target=server.serve_forever)
         thread.start()
         try:
