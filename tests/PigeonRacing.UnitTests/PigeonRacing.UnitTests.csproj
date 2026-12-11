@@ -7,4 +7,8 @@
     <ProjectReference Include="..\..\src\PigeonRacing.Api\PigeonRacing.Api.csproj" />
     <ProjectReference Include="..\..\src\PigeonRacing.Core\PigeonRacing.Core.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <None Include="..\scenarios\**\events.json;..\scenarios\**\expected*.json"
+          Link="scenarios\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

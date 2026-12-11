@@ -1,0 +1,48 @@
+name: Bug
+description: Defect report (format in doc/team/handbook.md#bug-report). Add an area label.
+title: "[BUG] "
+labels: ["type:bug"]
+body:
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      options:
+        - P0 — wrong result, crash or broken mandatory requirement
+        - P1 — degraded behavior
+        - P2 — cosmetic
+    validations:
+      required: true
+  - type: input
+    id: found-in
+    attributes:
+      label: Found in
+      placeholder: Story ID and commit SHA
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps
+      description: Commands and exact event JSON.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected
+      description: Include the specification or assumption reference.
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual
+      description: Observed output.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: Logs, failing test or run link. The fix must add a regression test that fails before it.

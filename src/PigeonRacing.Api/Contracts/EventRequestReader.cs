@@ -45,7 +45,7 @@ public static class EventRequestReader
             throw new JsonException("distances_m values must be nonnegative.");
         }
 
-        var entries = request.Entries.Select(entry =>
+        var entries = OrderRaceEntries(request.Entries.Select(entry =>
         {
             if (entry is null)
             {
@@ -58,14 +58,15 @@ public static class EventRequestReader
             }
 
             return new RaceEntry(entry.Ring, entry.LoftId);
-        })
-            .OrderBy(entry => entry.Ring, StringComparer.Ordinal)
-            .ThenBy(entry => entry.LoftId, StringComparer.Ordinal)
-            .ToArray();
+        })).ToArray();
 
         return new RaceFact(request.RaceId, request.ReleaseAt,
             Array.AsReadOnly(entries), request.DistancesM.ToFrozenDictionary(StringComparer.Ordinal));
     }
+
+    internal static IOrderedEnumerable<RaceEntry> OrderRaceEntries(IEnumerable<RaceEntry> entries) =>
+        entries.OrderBy(entry => entry.Ring, StringComparer.Ordinal)
+            .ThenBy(entry => entry.LoftId, StringComparer.Ordinal);
 
     private static ArrivalFact ToFact(ArrivalRequest request) =>
         new(request.TimerId, request.Seq, request.RaceId, request.Ring, request.Clock);

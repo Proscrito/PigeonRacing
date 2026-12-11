@@ -8,7 +8,11 @@ public static class ClockReconciler
     /// <remarks>
     /// Results are ordered by ordinal timer ID, then by sequence. This does not imply physical order across timers.
     /// </remarks>
-    public static IReadOnlyList<ReconciledArrival> Reconcile(IEnumerable<TimerFact> facts)
+    public static IReadOnlyList<ReconciledArrival> Reconcile(IEnumerable<TimerFact> facts) =>
+        Reconcile(facts, null);
+
+    internal static IReadOnlyList<ReconciledArrival> Reconcile(
+        IEnumerable<TimerFact> facts, ICollection<(TimerFact Fact, DateTimeOffset CorrectedUtc)>? observations)
     {
         ArgumentNullException.ThrowIfNull(facts);
 
@@ -19,7 +23,7 @@ public static class ClockReconciler
 
         foreach (var timer in timers)
         {
-            var arrivals = new List<ArrivalFact>();
+            var epoch = new List<TimerFact>();
             long? offsetTicks = 0;
             var hasConflict = false;
 
@@ -28,8 +32,8 @@ public static class ClockReconciler
                 switch (fact)
                 {
                     case PowerOnFact:
-                        AppendEpoch(results, arrivals, offsetTicks, hasConflict);
-                        arrivals.Clear();
+                        AppendEpoch(results, observations, epoch, offsetTicks, hasConflict);
+                        epoch.Clear();
                         offsetTicks = null;
                         hasConflict = false;
                         break;
@@ -38,39 +42,59 @@ public static class ClockReconciler
                         offsetTicks ??= observedOffset;
                         hasConflict |= offsetTicks != observedOffset;
                         break;
-                    case ArrivalFact arrival:
-                        arrivals.Add(arrival);
-                        break;
                 }
+
+                epoch.Add(fact);
             }
 
-            AppendEpoch(results, arrivals, offsetTicks, hasConflict);
+            AppendEpoch(results, observations, epoch, offsetTicks, hasConflict);
         }
 
         return results;
     }
 
     private static void AppendEpoch(
-        List<ReconciledArrival> results, List<ArrivalFact> arrivals, long? offsetTicks, bool hasConflict)
+        List<ReconciledArrival> results,
+        ICollection<(TimerFact Fact, DateTimeOffset CorrectedUtc)>? observations,
+        List<TimerFact> epoch, long? offsetTicks, bool hasConflict)
     {
-        foreach (var arrival in arrivals)
+        foreach (var fact in epoch)
         {
             if (hasConflict)
             {
-                results.Add(new ReconciledArrival(arrival, ClockUnresolvedReason.ConflictingOffsets));
+                if (fact is ArrivalFact arrival)
+                {
+                    results.Add(new ReconciledArrival(arrival, ClockUnresolvedReason.ConflictingOffsets));
+                }
+
                 continue;
             }
 
             if (offsetTicks is not long offset)
             {
-                results.Add(new ReconciledArrival(arrival, ClockUnresolvedReason.MissingCheck));
+                if (fact is ArrivalFact arrival)
+                {
+                    results.Add(new ReconciledArrival(arrival, ClockUnresolvedReason.MissingCheck));
+                }
+
                 continue;
             }
 
-            var correctedTicks = arrival.Clock.UtcTicks + offset;
-            results.Add(correctedTicks < DateTimeOffset.MinValue.UtcTicks || correctedTicks > DateTimeOffset.MaxValue.UtcTicks
-                ? new ReconciledArrival(arrival, ClockUnresolvedReason.CorrectedTimeOutOfRange)
-                : new ReconciledArrival(arrival, new DateTimeOffset(correctedTicks, TimeSpan.Zero)));
+            var correctedTicks = fact.Clock.UtcTicks + offset;
+            DateTimeOffset? correctedUtc =
+                correctedTicks < DateTimeOffset.MinValue.UtcTicks || correctedTicks > DateTimeOffset.MaxValue.UtcTicks
+                    ? null : new DateTimeOffset(correctedTicks, TimeSpan.Zero);
+            if (correctedUtc is { } time)
+            {
+                observations?.Add((fact, time));
+            }
+
+            if (fact is ArrivalFact resolvedArrival)
+            {
+                results.Add(correctedUtc is { } arrivalTime
+                    ? new ReconciledArrival(resolvedArrival, arrivalTime)
+                    : new ReconciledArrival(resolvedArrival, ClockUnresolvedReason.CorrectedTimeOutOfRange));
+            }
         }
     }
 }
