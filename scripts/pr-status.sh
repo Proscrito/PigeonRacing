@@ -13,8 +13,8 @@ ready=true
 query='query($owner: String!, $name: String!, $pr: Int!) {
   repository(owner: $owner, name: $name) {
     pullRequest(number: $pr) {
-      title state isDraft headRefOid
-      reviews(last: 100) { nodes { author { login } state submittedAt commit { oid } } }
+      title state isDraft headRefOid baseRefName
+      reviews(last: 100) { nodes { author { __typename login } state submittedAt commit { oid } } }
       reviewThreads(first: 100) {
         totalCount
         nodes { isResolved path line comments(first: 1) { nodes { author { login } url body } } }
@@ -22,12 +22,14 @@ query='query($owner: String!, $name: String!, $pr: Int!) {
     }
   }
 }'
-# Emits tagged lines: TITLE, HEAD, COPILOT_HEAD (empty if none), COPILOT_LAST, UNRESOLVED, THREAD.
+# Emits tagged lines: TITLE, HEAD, BASE, COPILOT_HEAD (empty if none), COPILOT_LAST, UNRESOLVED, THREAD.
+# Copilot is matched exactly: the Copilot reviewer bot, not any account with a similar name.
 # shellcheck disable=SC2016 # jq variables, not shell expansions.
 jq_filter='.data.repository.pullRequest as $p
-  | ([$p.reviews.nodes[] | select(.author.login | startswith("copilot-pull-request-reviewer"))]) as $c
+  | ([$p.reviews.nodes[] | select(.author.__typename == "Bot" and .author.login == "copilot-pull-request-reviewer")]) as $c
   | "TITLE\t\($p.title) [\($p.state)\(if $p.isDraft then ", draft" else "" end)]",
     "HEAD\t\($p.headRefOid)",
+    "BASE\t\($p.baseRefName)",
     "COPILOT_HEAD\t\([$c[] | select(.commit.oid == $p.headRefOid)] | last | if . == null then "" else "\(.state) at \(.submittedAt)" end)",
     "COPILOT_LAST\t\($c | last | if . == null then "never" else "\(.commit.oid[0:7]) at \(.submittedAt)" end)",
     "UNRESOLVED\t\([$p.reviewThreads.nodes[] | select(.isResolved | not)] | length)",
@@ -42,16 +44,22 @@ head="$(value HEAD)"
 echo "Head: $head"
 
 echo
-echo "== Required checks =="
-set +e
-gh pr checks "$pr" --required
-checks_rc=$?
-set -e
-case "$checks_rc" in
-  0) echo "-> required checks passed" ;;
-  8) echo "-> required checks pending"; ready=false ;;
-  *) echo "-> required checks failing or missing (gh exit $checks_rc)"; ready=false ;;
-esac
+echo "== Required checks (from the rules on $(value BASE)) =="
+# Every required context must be reported and passing; missing, pending, failed,
+# cancelled or skipped all count as not ready.
+required="$(gh api "repos/{owner}/{repo}/rules/branches/$(value BASE)" \
+  --jq '.[] | select(.type == "required_status_checks") | .parameters.required_status_checks[].context')"
+checks="$(gh pr checks "$pr" --json name,bucket --jq '.[] | "\(.name)\t\(.bucket)"' || true)"
+if [[ -z "$required" ]]; then
+  echo "-> no required checks configured for $(value BASE)"
+  ready=false
+fi
+while IFS= read -r context; do
+  [[ -n "$context" ]] || continue
+  bucket="$(awk -F'\t' -v n="$context" '$1 == n { b = $2 } END { print b }' <<<"$checks")"
+  echo "- $context: ${bucket:-missing}"
+  [[ "$bucket" == "pass" ]] || ready=false
+done <<<"$required"
 
 echo
 echo "== Copilot review of head commit =="
