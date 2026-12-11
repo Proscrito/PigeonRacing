@@ -29,7 +29,18 @@ dotnet run --project src/PigeonRacing.Simulator
 `GET http://localhost:8080/health/live` and `/health/ready` return 200 on the scaffold.
 Readiness becomes a database/schema check in S1-3; the scaffold does not connect to a database.
 Integration tests currently host the real API in process; PostgreSQL scenarios arrive in later stories.
-Docker-only commands and scripts are added in S0-2; no containers are supplied by S0-1.
+
+Docker-only (no host SDK; on Windows run scripts with Git Bash):
+
+```text
+docker compose up --build                                    # db, api (localhost:8080), simulator
+docker compose -p pigeonracing-test -f compose.yaml -f compose.test.yaml run --rm --build tests
+scripts/test.sh                                              # same (isolated), then removes the test project
+scripts/smoke.sh                                             # readiness + down/up persistence check
+```
+
+`docker compose down` keeps data; `docker compose down -v` deletes it (never the default).
+Set `API_PORT` if host port 8080 is taken. Compose-only tests skip unless `PIGEONRACING_API_URL` is set.
 
 ## Layout and ownership
 
