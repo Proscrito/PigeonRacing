@@ -1,6 +1,6 @@
 # AI work log
 
-**Status: Stage 1 recovery record; S0-6 draft pending review and human G0 approval.** Format follows [agentic practices section 7](team/agentic-practices.md#7-metrics); recovery follows [section 9](team/agentic-practices.md#9-recovery-playbook). GitHub issues, PRs and the Project remain the state of record. This log does not authorize Phase 1.
+**Status: Stage 1 recovery record; human G0 approval recorded (D01); G0 pending S0-1 merge/build and final reviews.** Format follows [agentic practices section 7](team/agentic-practices.md#7-metrics); recovery follows [section 9](team/agentic-practices.md#9-recovery-playbook). GitHub issues, PRs and the Project remain the state of record. This log does not authorize Phase 1.
 
 ## Recording rules
 
@@ -16,23 +16,23 @@ For each merged story, record its PR, role and actual model if known, estimate/a
 
 The planning documents are present on merged `origin/main` at `faeaa29da81bf9867597dfbabcf73160d70950ea` (`docs: merge Stage 1 planning documents`), verified by fetch and log. Their creation times, cost and review history are not reconstructed here.
 
-**In-flight, not a merged-story entry:** S0-6 / [#6](https://github.com/Proscrito/PigeonRacing/issues/6), documentation worker acting within the orchestrator's ownership, session *Stage 1 assumptions draft*, Auto model selection (underlying model not recorded). Roadmap estimate: 15 minutes; Actual: Unknown. Deliverable: [draft A01-A30 register](assumptions.md), empty decision table, this work log and documentation-index links. No application code, scaffolding, Project changes or assumptions approval are part of this task.
+**In-flight, not a merged-story entry:** S0-6 / [#6](https://github.com/Proscrito/PigeonRacing/issues/6), documentation worker acting within the orchestrator's ownership, session *Stage 1 assumptions draft*, Auto model selection (underlying model not recorded). Roadmap estimate: 15 minutes; Actual: Unknown. Deliverable: [A01-A30 register](assumptions.md) with D01, this work log and documentation-index links. No application code, scaffolding or Project changes are part of this task; approval came from the human, not this worker.
 
 ## Gates
 
-### G0 - pending; human chat approval 2026-12-11, S0-1 and register review outstanding
+### G0 - pending; human approval satisfied 2026-12-11, S0-1 merge/build and final reviews outstanding
 
-**Done:** merged planning baseline verified; S0-5 issue closure verified and backlog/UI completion reported by the coordinator. S0-6 is a draft for review, not approved assumptions.
+**Done:** merged planning baseline verified; S0-5 issue closure verified and backlog/UI completion reported by the coordinator. Human approved the A01-A30 policies (D01); coordinator reviewed the register as a faithful mapping.
 
 **Slip:** Unknown. Original Stage 1 kickoff, elapsed time and disruption duration have not been established; do not reset or extend the four-hour timebox.
 
-**Human chat approval (2026-12-11, relayed by the coordinator):** after the G0 explanation covering docs, backlog and assumptions, the human replied in chat: "Yeah, got it - just to approve here in chat. Yes - you can go on; I am fine with all of it. Went through the plan before it was merged". This approves the existing plan, backlog and source-document policies. A register that faithfully maps those policies needs no further human prompt; any new or conflicting interpretation still requires escalation. G0 remains technically pending until S0-1 is merged with a building solution and the coordinator has reviewed this register.
+**Human chat approval (2026-12-11, relayed by the coordinator):** after the G0 explanation covering docs, backlog and assumptions, the human replied in chat: "Yeah, got it - just to approve here in chat. Yes - you can go on; I am fine with all of it. Went through the plan before it was merged". This approves the existing plan, backlog and source-document policies. A register that faithfully maps those policies needs no further human prompt; any new or conflicting interpretation still requires escalation. The human-approval criterion is satisfied; G0 remains pending until S0-1 is merged with a building solution, final reviews complete and the coordinator confirms the merge.
 
-**Decisions (Dxx):** none recorded; the assumptions decision table is intentionally empty.
+**Decisions (Dxx):** [D01](assumptions.md#decisions) - 2026-12-11 human chat approval of plan, backlog and A01-A30 source policies; story S0-6.
 
-**Metrics:** 30 draft assumptions with source/rationale/planned-test mapping; 0/30 verified by executed behavioral tests. Other metrics below remain Unknown unless separately evidenced.
+**Metrics:** 30 human-approved assumptions with source/rationale/planned-test mapping; 0/30 verified by executed behavioral tests. Other metrics below remain Unknown unless separately evidenced.
 
-**Corrections:** recover from GitHub state rather than retry backlog creation; preserve all existing cards; record the prior halt and monitoring limitation. The coordinator must still verify the remaining G0 exit criteria: S0-1 merged with a building solution and coordinator review of this register; human chat approval of docs, backlog and assumptions is recorded above. **No Phase 1 work may start before the human's explicit G0 go.** A documentation merge is not that go.
+**Corrections:** recover from GitHub state rather than retry backlog creation; preserve all existing cards; record the prior halt and monitoring limitation. Remaining G0 exit criteria: S0-1 merged with a building solution, final reviews and the coordinator's merge confirmation; human approval of docs, backlog and assumptions is satisfied (D01). **No Phase 1 work may start before G0 passes.** A documentation merge alone is not that go.
 
 ## Metrics
 
@@ -55,7 +55,7 @@ The planning documents are present on merged `origin/main` at `faeaa29da81bf9867
 
 **Impact:** orchestration state needed reconciliation and subsequent development could have remained halted without a handoff. Duration, blocked/idle minutes and impact on the original timebox are Unknown.
 
-**Recovery:** coordinator reports S0-5 now closed and its card Done, all 25 existing cards preserved, all Project UI steps complete, and planning docs merged at `faeaa29da81bf9867597dfbabcf73160d70950ea`. This worker independently verified the merged baseline and issue #5 closure, but did not inspect or modify Project UI state. Work resumes only with the bounded S0-6 documentation draft; human G0 is still required before Phase 1.
+**Recovery:** coordinator reports S0-5 now closed and its card Done, all 25 existing cards preserved, all Project UI steps complete, and planning docs merged at `faeaa29da81bf9867597dfbabcf73160d70950ea`. This worker independently verified the merged baseline and issue #5 closure, but did not inspect or modify Project UI state. Work resumed with the bounded S0-6 documentation; human approval is now recorded (D01), and G0 must still pass before Phase 1.
 
 **Prevention and limitation:** the coordinator reports a five-minute **same-session recovery automation** configured on the coordinating session. It requires **Copilot and the execution host to remain running**; it is not an external watchdog and cannot detect or repair an outage while either is stopped. Its configuration and execution were not inspected by this worker. Notifications remain the normal handoff path; the scheduled check is a recovery backstop, not a guarantee of uninterrupted development.
 

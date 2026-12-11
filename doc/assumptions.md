@@ -1,17 +1,18 @@
 # Assumptions register
 
-**Status: DRAFT - not approved.** Prepared for [S0-6 / issue #6](https://github.com/Proscrito/PigeonRacing/issues/6) from merged planning baseline `faeaa29da81bf9867597dfbabcf73160d70950ea`. The human must explicitly approve this register at **G0 before any Phase 1 work starts**. Merging this document does not approve its policies or pass G0.
+**Status: human-approved policies (D01, 2026-12-11); G0 not yet passed.** Prepared for [S0-6 / issue #6](https://github.com/Proscrito/PigeonRacing/issues/6) from merged planning baseline `faeaa29da81bf9867597dfbabcf73160d70950ea`. The human approved the plan, backlog and source-document policies this register consolidates; the coordinator has reviewed the register as a faithful mapping. G0 still requires S0-1 merged with a building solution, final reviews and the coordinator's merge confirmation. **No Phase 1 work starts before G0 passes.**
 
 The [assignment](tech-lead-ai-driven-development-test-assignment.md) remains the highest authority. These rows consolidate its facts and proposed interpretations from the [review analysis](tech-lead-test-assignment-review-analysis.md) and [strategy](tech-lead-implementation-strategy.md); they are not new reviewer requirements. Numbering follows [Stage 1 brief C](plan/stage-1-briefs.md#c-orchestrator-assumptions-register-and-work-log-s0-6).
 
 **Evidence status:** every Tests cell below is a planned verification obligation, not an implemented or passing test. QA derives independent golden expectations in S1-2; S2-7 checks delivery permutations and duplicates; S2-8 and S3-1 check HTTP/PostgreSQL behavior. Tests must carry the corresponding `Assumption` traits per [handbook section 9](team/handbook.md#9-testing). Current executed behavioral evidence: **none; 0/30 assumptions verified by tests**.
 
-Source abbreviations link to the exact document sections: **Spec** = assignment; **Analysis** = inferred recommendations; **Strategy** = proposed implementation choices. An unresolved policy must be taken to the human, not silently implemented or promoted to an approved assumption.
+Source abbreviations link to the exact document sections: **Spec** = assignment; **Analysis** = inferred recommendations; **Strategy** = proposed implementation choices. An unresolved policy must be taken to the human, not silently implemented or treated as covered by D01.
 
 ## Register
 
 | ID | Assumption | Rationale | Source | Tests |
 | --- | --- | --- | --- | --- |
+| D01 | 2026-12-11 | Human approved in chat the merged plan, backlog and source-document policies consolidated as A01-A30 (including A13/A23): "Yes - you can go on; I am fine with all of it." | Human reviewed the plan before merge; the coordinator confirmed the register faithfully maps those policies. Any new or conflicting interpretation still requires escalation. | S0-6 |
 | A01 | Ring identifiers are stable, globally unambiguous and not reassigned to unrelated birds; preserve them verbatim and compare ordinally. | The protocol supplies no bird identifier or ring-reuse history; do not infer identity from similar strings. | [Spec: Facts](tech-lead-ai-driven-development-test-assignment.md#protocol); [Analysis 3.5](tech-lead-test-assignment-review-analysis.md#35-ring-replacement-and-bird-identity); [Strategy 5](tech-lead-implementation-strategy.md#5-domain-calculation-strategy) | Planned S1-2/S2-2: arbitrary and case-distinct rings remain distinct without a link; no proximity-based matching. Ring reuse is an unsupported history, not a detectable guarantee. |
 | A02 | Consistent `old_ring -> new_ring` links establish one bird identity transitively, regardless of notification order or repeated delivery. | A replacement changes the ring, not the bird; exact matching alone misses valid arrivals. | [Spec: Facts](tech-lead-ai-driven-development-test-assignment.md#protocol); [Analysis 3.5](tech-lead-test-assignment-review-analysis.md#35-ring-replacement-and-bird-identity) | Planned S1-2/S2-2/S2-7: A -> B -> C in reverse delivery order and with retries matches one identity. |
 | A03 | Always return the race's registered ring from `entries`; never rewrite historical entries to the latest ring. | Registration is race-specific even when the arrival uses another alias. | [Spec: Results](tech-lead-ai-driven-development-test-assignment.md#protocol); [Analysis 3.5](tech-lead-test-assignment-review-analysis.md#35-ring-replacement-and-bird-identity) | Planned S1-2/S2-2/S2-3: registration A and arrival C yield A; two races retain their respective registered rings. |
@@ -45,7 +46,8 @@ Source abbreviations link to the exact document sections: **Spec** = assignment;
 
 ## Decisions
 
-No decisions have been approved or recorded. Proposed defaults in the register are not D-records. Record actual decisions here as D01 onward with the real date, reason and affected story; changes to assumptions, scope or timebox require the human's explicit approval. Record G0 approval evidence in the [work log](ai-work-log.md#gates).
+Record actual decisions here as D01 onward with the real date, reason and affected story; changes to assumptions, scope or timebox require the human's explicit approval. G0 approval evidence is recorded in the [work log](ai-work-log.md#gates).
 
 | ID (D01+) | Date | Decision | Reason | Story |
 | --- | --- | --- | --- | --- |
+| D01 | 2026-12-11 | Human approved in chat the merged plan, backlog and source-document policies consolidated as A01-A30 (including A13/A23): "Yes - you can go on; I am fine with all of it." | Human reviewed the plan before merge; the coordinator confirmed the register faithfully maps those policies. Any new or conflicting interpretation still requires escalation. | S0-6 |
