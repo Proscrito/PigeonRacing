@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 from queue import Queue
+import re
 import subprocess
 from threading import Thread
 from time import monotonic
@@ -102,7 +103,7 @@ class SimulatorReplayTests(unittest.TestCase):
 
     def test_transient_posts_retry_identical_bytes_with_capped_backoff(self):
         statuses = (503, 429, 408, 500, 200)
-        with capture((200, 200, *statuses), ready_statuses=(503, 200)) as (_, calls):
+        with capture((200, 200, *statuses), ready_statuses=(503, 200)) as (process, calls):
             for status in (503, 200):
                 self.assertEqual(calls.get(timeout=8)[:3], ("GET", "/health/ready", status))
             expected = FIXTURE.read_bytes().splitlines()
@@ -113,8 +114,12 @@ class SimulatorReplayTests(unittest.TestCase):
                              [("POST", "/events", status, expected[2]) for status in statuses])
             for delay, (earlier, later) in zip((0.25, 0.5, 1, 1), zip(attempts, attempts[1:])):
                 self.assertGreaterEqual(later[4] - earlier[4], delay - 0.05)
-                self.assertLess(later[4] - earlier[4], delay + 0.7)
             self.assertEqual(calls.get(timeout=8)[:4], ("POST", "/events", 200, expected[3]))
+            process.terminate()
+            _, stderr = process.communicate(timeout=5)
+            requested_delays = re.findall(
+                r"Demo event 3/10 attempt \d+ failed .*; retrying in (\d+) ms\.", stderr)
+            self.assertEqual(requested_delays, ["250", "500", "1000", "1000"])
 
     def test_exhausted_transient_burst_pauses_then_resumes_same_event(self):
         with capture((503,) * 5) as (_, calls):
