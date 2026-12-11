@@ -1,0 +1,13 @@
+[
+  {"type":"race","race_id":"ring-history","release_at":"2026-06-04T08:00:00Z","entries":[{"ring":"RH-A","loft_id":"RH-home"},{"ring":"RH-X","loft_id":"RH-other"},{"ring":"RH-Y","loft_id":"RH-other"},{"ring":"Rh-Lost","loft_id":"RH-home"}],"distances_m":{"RH-home":12000,"RH-other":10000}},
+  {"type":"arrival","timer_id":"RH-sensor","seq":2,"race_id":"ring-history","ring":"RH-C","clock":"2026-06-04T08:15:00Z"},
+  {"type":"arrival","timer_id":"RH-sensor","seq":3,"race_id":"ring-history","ring":"RH-LOST","clock":"2026-06-04T08:16:00Z"},
+  {"type":"arrival","timer_id":"RH-second-sensor","seq":1,"race_id":"ring-history","ring":"RH-Y","clock":"2026-06-04T08:20:00Z"},
+  {"type":"ring_replaced","old_ring":"RH-B","new_ring":"RH-C"},
+  {"type":"ring_replaced","old_ring":"RH-B","new_ring":"RH-C"},
+  {"type":"ring_replaced","old_ring":"RH-X","new_ring":"RH-Y"},
+  {"type":"ring_replaced","old_ring":"RH-A","new_ring":"RH-B"},
+  {"type":"race","race_id":"ring-history-next","release_at":"2026-06-11T08:00:00Z","entries":[{"ring":"RH-C","loft_id":"RH-home"},{"ring":"Rh-Lost","loft_id":"RH-home"}],"distances_m":{"RH-home":15000}},
+  {"type":"arrival","timer_id":"RH-sensor","seq":4,"race_id":"ring-history-next","ring":"RH-C","clock":"2026-06-11T08:20:00Z"},
+  {"type":"arrival","timer_id":"RH-sensor","seq":5,"race_id":"ring-history-next","ring":"Rh-Lost","clock":"2026-06-11T08:25:00Z"}
+]

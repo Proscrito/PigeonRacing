@@ -1,0 +1,8 @@
+[
+  {"ring":"SD-fast","speed_m_per_min":1200.00},
+  {"ring":"SD-mid","speed_m_per_min":1000.01},
+  {"ring":"SD-Z","speed_m_per_min":1000.00},
+  {"ring":"SD-A","speed_m_per_min":1000.00},
+  {"ring":"SD-a","speed_m_per_min":1000.00},
+  {"ring":"SD-late","speed_m_per_min":29.19}
+]

@@ -1,0 +1,6 @@
+[
+  {"after_events":2,"race_id":"clock-epochs","expected_file":"expected-initial.json"},
+  {"after_events":3,"race_id":"clock-epochs","expected_file":"expected-reset.json"},
+  {"after_events":11,"race_id":"clock-epochs","expected_file":"expected-before-late-check.json"},
+  {"after_events":12,"race_id":"clock-epochs-later","expected_file":"expected-later-race.json"}
+]

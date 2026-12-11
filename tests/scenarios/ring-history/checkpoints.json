@@ -1,0 +1,5 @@
+[
+  {"after_events":6,"race_id":"ring-history","expected_file":"expected-before-links.json"},
+  {"after_events":7,"race_id":"ring-history","expected_file":"expected-ambiguous-entry.json"},
+  {"after_events":11,"race_id":"ring-history-next","expected_file":"expected-next-race.json"}
+]

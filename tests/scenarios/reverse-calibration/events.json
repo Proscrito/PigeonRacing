@@ -1,0 +1,6 @@
+[
+  {"type":"race","race_id":"reverse-calibration","release_at":"2026-06-01T08:00:00Z","entries":[{"ring":"RC-1","loft_id":"RC-loft"}],"distances_m":{"RC-loft":12000}},
+  {"type":"power_on","timer_id":"RC-clock","seq":10,"clock":"1970-01-01T00:00:00Z"},
+  {"type":"arrival","timer_id":"RC-clock","seq":11,"race_id":"reverse-calibration","ring":"RC-1","clock":"1970-01-01T00:05:00Z"},
+  {"type":"clock_check","timer_id":"RC-clock","seq":12,"clock":"1970-01-01T00:20:00Z","true_time":"2026-06-01T08:30:00Z"}
+]
