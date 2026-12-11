@@ -2,6 +2,13 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Features;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 using Xunit;
 
 namespace PigeonRacing.IntegrationTests;
@@ -90,6 +97,98 @@ public class GetRaceResultsTests
         var item = Assert.Single(document.RootElement.EnumerateArray());
         Assert.Equal("B", item.GetProperty("ring").GetString());
         Assert.Equal(180.00m, item.GetProperty("speed_m_per_min").GetDecimal());
+    }
+
+    [Fact]
+    [Trait("Assumptions", "A22,A24")]
+    public async Task GetResults_RaceIdWithEncodedSlashOrPercent_ResolvesExactIdentifier()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var schema = await TestSchema.CreateAsync(ct);
+        await using var app = HealthTests.CreateApplication(schema.ConnectionString).WithWebHostBuilder(builder =>
+            builder.ConfigureTestServices(services => services.AddTransient<IStartupFilter, KestrelPathFilter>()));
+        using var client = app.CreateClient();
+        await PostAsync(client, Race.Replace("\"race_id\":\"race\"", "\"race_id\":\"a/b\"", StringComparison.Ordinal), ct);
+        await PostAsync(client, Race.Replace("\"race_id\":\"race\"", "\"race_id\":\"a%2Fb\"", StringComparison.Ordinal), ct);
+        await PostAsync(client, Arrival(1, "A", "07:10:00").Replace("\"race\"", "\"a/b\"", StringComparison.Ordinal), ct);
+
+        Assert.Equal(["A"], await GetRingsAsync(client, "a%2Fb", ct));
+        Assert.Empty(await GetRingsAsync(client, "a%252Fb", ct));
+    }
+
+    [Fact]
+    [Trait("Assumptions", "A14,A23")]
+    public async Task GetResults_FactCommittedDuringRead_IsExcludedFromThatReadAndIncludedNext()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var schema = await TestSchema.CreateAsync(ct);
+        await using var app = HealthTests.CreateApplication(schema.ConnectionString);
+        using var client = app.CreateClient();
+        await using var db = NpgsqlDataSource.Create(schema.ConnectionString);
+        await PostAsync(client, Race, ct);
+        await PostAsync(client, Arrival(1, "B", "07:05:00"), ct);
+        await PostAsync(client, Arrival(2, "C", "07:10:00"), ct);
+
+        // Holding the timer table lock pauses the GET after its snapshot starts and before it reads replacements.
+        await using var gate = await db.OpenConnectionAsync(ct);
+        await using var gateTransaction = await gate.BeginTransactionAsync(ct);
+        await using (var lockCommand = new NpgsqlCommand("LOCK TABLE timer_events IN ACCESS EXCLUSIVE MODE", gate, gateTransaction))
+        {
+            await lockCommand.ExecuteNonQueryAsync(ct);
+        }
+
+        var inFlight = GetRingsAsync(client, "race", ct);
+        await WaitUntilBlockedOnLockAsync(db, ct);
+        await PostAsync(client, """{"type":"ring_replaced","old_ring":"A","new_ring":"C"}""", ct);
+        await gateTransaction.RollbackAsync(ct);
+
+        Assert.Equal(["B"], await inFlight);
+        Assert.Equal(["B", "A"], await GetRingsAsync(client, "race", ct));
+    }
+
+    private static async Task WaitUntilBlockedOnLockAsync(NpgsqlDataSource db, CancellationToken ct)
+    {
+        await using var probe = db.CreateCommand("""
+            SELECT count(*) FROM pg_stat_activity
+            WHERE wait_event_type = 'Lock' AND query LIKE '%FROM timer_events%' AND pid <> pg_backend_pid()
+            """);
+        while ((long)(await probe.ExecuteScalarAsync(ct))! == 0)
+        {
+            await Task.Delay(10, ct);
+        }
+    }
+
+    private static async Task<string[]> GetRingsAsync(HttpClient client, string raceId, CancellationToken ct)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"/races/{raceId}/results");
+        request.Headers.Add(KestrelPathFilter.RawTargetHeader, request.RequestUri!.OriginalString);
+        using var response = await client.SendAsync(request, ct);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync(ct));
+        return [.. document.RootElement.EnumerateArray().Select(i => i.GetProperty("ring").GetString()!)];
+    }
+
+    // TestServer decodes the whole path; this emulates Kestrel, which sets RawTarget and leaves %2F encoded in Path.
+    private sealed class KestrelPathFilter : IStartupFilter
+    {
+        public const string RawTargetHeader = "X-Test-Raw-Target";
+
+        public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => app =>
+        {
+            app.Use((context, nextMiddleware) =>
+            {
+                if (context.Request.Headers.TryGetValue(RawTargetHeader, out var raw))
+                {
+                    context.Features.GetRequiredFeature<IHttpRequestFeature>().RawTarget = raw.ToString();
+                    const string slash = "\u0001";
+                    context.Request.Path = new PathString(Uri.UnescapeDataString(
+                        raw.ToString().Replace("%2F", slash, StringComparison.OrdinalIgnoreCase)).Replace(slash, "%2F", StringComparison.Ordinal));
+                }
+
+                return nextMiddleware(context);
+            });
+            next(app);
+        };
     }
 
     private static string Arrival(int seq, string ring, string time, string date = "2026-06-01") =>
