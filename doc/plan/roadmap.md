@@ -13,12 +13,13 @@ The orchestrator follows this document. It defines **what** is built, **in which
 
 | ID | Prerequisite | Blocks | Fallback |
 | --- | --- | --- | --- |
-| P1 | Agent sessions can run `dotnet` and Docker (sandbox off — **done**). Docker Desktop must run **Linux containers** (`docker info` → `OSType: linux`), and the active buildx builder must be a local one (`docker buildx use desktop-linux` or `default`), not a cloud builder without credentials. | S0-2 onward (containers, integration, smoke) | CI only for container work (slow feedback). |
+| P1 | Docker Desktop on **Linux containers** with the local `default` builder (containerd image store) — **done, verified 2026-12-11**: `docker run --platform linux/arm64 alpine uname -m` → `aarch64`; a `--platform linux/amd64,linux/arm64` buildx build succeeded and both variants ran; `mcr.microsoft.com/dotnet/runtime:10.0.16-noble` starts on arm64. Arm64 here is **QEMU emulation** (bundled with Docker Desktop), not native hardware — enough for local build and smoke checks; native arm64 evidence comes from CI (P4). | — | — |
 | P2 | .NET SDK **10.0.405** installed — **done**. `global.json` pins it. | — | — |
 | P3 | [Review analysis](../tech-lead-test-assignment-review-analysis.md) added — **done**. It lists assumptions without IDs; the A01–A30 numbering cited by the strategy is created in S0-6. | S1-2, all domain stories | — |
-| P4 | Confirm that hosted `ubuntu-24.04-arm` runners are available for this **private** repository. | S0-3 (arm64 job) | Build arm64 images with QEMU (build-verified only) and say so in the README; or make the repository public. |
+| P4 | Confirm that hosted `ubuntu-24.04-arm` runners are available for this **private** repository (S0-3 tries it; the first run answers the question). | S0-3 (arm64 job) | Run the arm64 smoke job under QEMU (`docker/setup-qemu-action`), the same emulation verified locally in P1, and label arm64 as *emulated* in the README; or make the repository public. |
 | P5 | One-time UI step for what the API cannot do: Project views and built-in workflows (auto-add from repo, item closed → Done, PR merged → Done). The backlog agent lists exactly what remains. | S0-5 | Default table view; orchestrator moves cards manually. |
-| P6 | Decide merge authority: the orchestrator merges when a gate checklist passes (recommended), or the human merges every PR. | Phase 1 onward | Human merges. |
+
+**Merge authority (confirmed):** The orchestrator merges implementation PRs after the [merge checklist](../team/roles/orchestrator.md#merge-checklist) passes, using the bootstrap rules below where applicable. This planning branch remains for human review; the G0 and G4 approvals still apply.
 
 ## 3. Phases, stories and owners
 

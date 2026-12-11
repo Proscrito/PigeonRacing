@@ -23,7 +23,8 @@ This is the one exception to "one fresh session per story": the bootstrap is a s
 **Done when:** `dotnet build -c Release` and `dotnet test` pass locally from a clean clone; the PR lists the commands used.
 
 ### S0-2 Containers and Compose
-- Multi-stage Dockerfiles for API and simulator (SDK → runtime images, non-root `app` user, no hard-coded platform).
+- Multi-stage Dockerfiles for API and simulator (SDK → runtime images, non-root `app` user, no hard-coded platform). Use the standard .NET cross-build pattern: `FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:… AS build`, `ARG TARGETARCH`, `dotnet restore/publish -a $TARGETARCH`. The SDK then always runs natively and only the runtime stage uses the target architecture — no SDK under QEMU (slow and unreliable).
+- Local arm64 check (Docker Desktop emulation, verified in P1): `docker buildx build --platform linux/amd64,linux/arm64 -f src/PigeonRacing.Api/Dockerfile .` must succeed, and `DOCKER_DEFAULT_PLATFORM=linux/arm64 docker compose up --build` must reach `/health/ready`. Record it as *emulated*, not native.
 - `compose.yaml`: `db` (named volume, `pg_isready` health check), `api` (port 8080, `depends_on: db: service_healthy`), `simulator` (stub that logs and retries; real code in S2-6). Local-only default credentials.
 - `compose.test.yaml`: isolated project/database (tmpfs volume), `tests` service built from the SDK image that runs the integration tests against `api`. Normal `up` never runs tests.
 - `scripts/test.sh` (unit + integration) and `scripts/smoke.sh` (bash; on Windows run via Git Bash). Bounded readiness polling, no fixed sleeps.
@@ -37,7 +38,7 @@ This is the one exception to "one fresh session per story": the bootstrap is a s
 | --- | --- | --- |
 | `build-test` | `ubuntu-24.04` | `setup-dotnet` from `global.json` → `restore --locked-mode` → `build -c Release` → unit tests → upload results on failure |
 | `integration` | `ubuntu-24.04` | Compose test run (as S0-2) |
-| `smoke` | matrix `ubuntu-24.04`, `ubuntu-24.04-arm` | `scripts/smoke.sh` including `down`/`up` persistence check. If arm64 runners are unavailable (prerequisite P4), build arm64 via QEMU and name the job `smoke-arm64-build-only`. |
+| `smoke` | matrix `ubuntu-24.04`, `ubuntu-24.04-arm` | `scripts/smoke.sh` including `down`/`up` persistence check. If arm64 runners are unavailable (prerequisite P4), run the arm64 smoke on `ubuntu-24.04` under QEMU (`docker/setup-qemu-action`) and name the job `smoke (arm64-emulated)`. |
 
 Optional `workflow_dispatch` job `clean-clone`: fresh checkout → `docker compose up --build` → smoke (used in S4-3). No deployment: the reviewer builds locally; release = tag + GitHub Release notes.
 
