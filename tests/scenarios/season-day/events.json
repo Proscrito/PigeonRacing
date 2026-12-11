@@ -1,0 +1,18 @@
+[
+  {"type":"arrival","timer_id":"SD-north-clock","seq":16,"race_id":"season-day","ring":"SD-A","clock":"2026-06-06T08:16:00.250Z"},
+  {"type":"race","race_id":"season-day","release_at":"2026-06-06T08:00:00.250Z","entries":[{"ring":"SD-a","loft_id":"SD-north"},{"ring":"SD-A","loft_id":"SD-north"},{"ring":"SD-Z","loft_id":"SD-hill"},{"ring":"SD-mid","loft_id":"SD-ridge"},{"ring":"SD-fast","loft_id":"SD-south"},{"ring":"SD-late","loft_id":"SD-north"},{"ring":"SD-missing","loft_id":"SD-north"}],"distances_m":{"SD-north":10510,"SD-hill":10510.04204,"SD-ridge":10510.05255,"SD-south":18000}},
+  {"type":"arrival","timer_id":"SD-north-clock","seq":16,"race_id":"season-day","ring":"SD-A","clock":"2026-06-06T08:16:00.250Z"},
+  {"type":"arrival","timer_id":"SD-north-clock","seq":8,"race_id":"season-day","ring":"SD-A","clock":"2026-06-06T08:10:30.850Z"},
+  {"type":"arrival","timer_id":"SD-north-clock","seq":7,"race_id":"season-day","ring":"SD-A","clock":"2026-06-06T08:00:00.250Z"},
+  {"type":"arrival","timer_id":"SD-north-clock","seq":6,"race_id":"season-day","ring":"SD-A","clock":"2026-06-06T07:59:59.999Z"},
+  {"type":"arrival","timer_id":"SD-north-clock","seq":9,"race_id":"season-day","ring":"SD-a","clock":"2026-06-06T08:10:30.850Z"},
+  {"type":"arrival","timer_id":"SD-north-clock","seq":10,"race_id":"season-day","ring":"SD-guest","clock":"2026-06-06T08:11:00Z"},
+  {"type":"arrival","timer_id":"SD-hill-clock","seq":8,"race_id":"season-day","ring":"SD-Z","clock":"2026-06-06T08:10:30.850Z"},
+  {"type":"arrival","timer_id":"SD-ridge-clock","seq":8,"race_id":"season-day","ring":"SD-mid","clock":"2026-06-06T08:10:30.850Z"},
+  {"type":"clock_check","timer_id":"SD-south-clock","seq":24,"clock":"1970-01-01T00:20:00.250Z","true_time":"2026-06-06T08:30:00.250Z"},
+  {"type":"arrival","timer_id":"SD-south-clock","seq":23,"race_id":"season-day","ring":"SD-new","clock":"1970-01-01T00:05:00.250Z"},
+  {"type":"power_on","timer_id":"SD-south-clock","seq":20,"clock":"1970-01-01T00:00:00Z"},
+  {"type":"ring_replaced","old_ring":"SD-fast","new_ring":"SD-new"},
+  {"type":"arrival","timer_id":"SD-north-clock","seq":28,"race_id":"season-day","ring":"SD-late","clock":"2026-06-06T14:00:00.250Z"},
+  {"type":"power_on","timer_id":"SD-south-clock","seq":32,"clock":"1970-01-01T00:00:00Z"}
+]
