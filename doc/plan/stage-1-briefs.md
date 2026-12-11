@@ -110,6 +110,7 @@ Rules: acceptance criteria describe observable behavior, not implementation; ref
 
 ## C. Orchestrator: assumptions register and work log (S0-6)
 
-- If prerequisite P3 is met, create `doc/assumptions.md` from the supplied analysis: table `ID | Assumption | Rationale | Tests` for A01–A30, plus an empty **Decisions** table (`D01+`, date, decision, reason, story).
-- Otherwise reconstruct the register from the specification's *Facts* and the clusters referenced in the strategy (A01–A06 identity, A07–A14 clocks, A15–A17 results, A18–A21 ingestion/idempotency, A23 response contract, A25–A26 demo identifiers), mark it **draft**, and get human approval at G0. Domain stories must not start before approval.
+- Create `doc/assumptions.md`: table `ID | Assumption | Rationale | Source | Tests`, plus an empty **Decisions** table (`D01+`, date, decision, reason, story).
+- The [review analysis](../tech-lead-test-assignment-review-analysis.md) has no IDs. Number its assumptions (§10) and the policies it asks to document (§3.1–§3.6) as A01–A30 so they match the ranges the strategy already cites: A01–A06 identity/ring replacement, A07–A14 clocks (A13 = withholding results that an unresolved arrival could precede), A15–A17 arrival selection/speed/ranking, A18–A21 ingestion/idempotency/conflicts, A22–A24 API contract (A23 = exact response shape), A25–A26 simulator namespace, A27–A30 remaining (timer-to-loft mapping, release boundary, race closure, acceptance semantics). Merge or split items to fit; never invent rules that the specification or analysis does not support.
+- Mark the register **draft** and get the human's approval at G0. Domain stories must not start before approval.
 - Create `doc/ai-work-log.md` with the structure from [agentic practices §7](../team/agentic-practices.md#7-metrics).

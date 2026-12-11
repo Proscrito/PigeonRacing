@@ -4,7 +4,7 @@ Rules for every agent. `AGENTS.md` is the short digest that is always loaded; th
 
 ## 1. Sources of truth
 
-Precedence when documents disagree: **[assignment](../tech-lead-ai-driven-development-test-assignment.md)** > `doc/assumptions.md` (A-IDs, D-IDs) > [strategy](../tech-lead-implementation-strategy.md) > this handbook > role guides > issue text. A conflict is reported to the orchestrator, never silently resolved.
+Precedence when documents disagree: **[assignment](../tech-lead-ai-driven-development-test-assignment.md)** > `doc/assumptions.md` (A-IDs, D-IDs) > [strategy](../tech-lead-implementation-strategy.md) > [review analysis](../tech-lead-test-assignment-review-analysis.md) > this handbook > role guides > issue text. A conflict is reported to the orchestrator, never silently resolved.
 
 State lives in GitHub, not in agent memory: the **issue** is the task, the **PR** is the change and its review, the **Project** is the plan status, `doc/ai-work-log.md` is the history.
 
@@ -25,7 +25,7 @@ One API service with a pure domain core, an independent simulator and PostgreSQL
 
 **Tables:** `races` (key `race_id`, JSONB definition), `timer_events` (key `timer_id, seq`; type; nullable `race_id`; payload), `ring_replacements` (key `old_ring, new_ring`; each column unique).
 
-**Domain rules in one paragraph** (details: assumptions register): per timer, events are ordered by `seq` and split into epochs at `power_on`; the first epoch has offset zero, later epochs use the offset of their `clock_check`; arrivals in an uncalibrated epoch stay unresolved and are never estimated. Ring replacements map all rings of a bird to one identity; output always uses the registered ring. A bird's result is its earliest corrected arrival strictly after release in that race; it is withheld while an unresolved arrival could be earlier (A13). Speed = distance of the registered loft / elapsed minutes, unrounded internally, rounded to 2 decimals only in the response, ranked fastest first.
+**Domain rules in one paragraph** (details: assumptions register): per timer, events are ordered by `seq` and split into epochs at `power_on`; the first epoch has offset zero, later epochs use the offset of their `clock_check`; arrivals in an uncalibrated epoch stay unresolved and are never estimated. Ring replacements map all rings of a bird to one identity; output always uses the registered ring. A timer is only a clock source — no timer-to-loft mapping exists, so arrivals of an entered bird are assumed to be at its home loft. A bird's result is its earliest corrected arrival strictly after release in that race; it is withheld while an unresolved arrival could be earlier (A13). Speed = distance of the registered loft / elapsed minutes, unrounded internally, rounded to 2 decimals only in the response, ranked fastest first with the registered ring as the ordinal tie-break. No race deadline: a missing bird is not "lost".
 
 **Central invariant:** the same set of accepted facts yields the same results regardless of delivery order, duplicates and restarts.
 

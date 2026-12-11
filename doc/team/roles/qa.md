@@ -9,6 +9,7 @@
 - Derive expected results **from the specification and `doc/assumptions.md` only** — do not read the implementation first. Show the arithmetic in each scenario's `README.md` (corrected times, elapsed minutes, speed, rounding).
 - Format: `tests/scenarios/<name>/events.json` (protocol events exactly as sent to `POST /events`) and `expected.json` (exact `GET /races/{id}/results` response). Usable by unit, integration and smoke tests alike.
 - Cover every assumption cluster with small focused scenarios, plus one realistic "season day": duplicates; reordering; long silence then burst; pre-release, repeated and unregistered entries; `power_on` before and after the race; late, missing and conflicting `clock_check`; ring replacement sent late or never; unresolved arrivals that must withhold a result (A13); ties and rounding.
+- Start from the P0 rows of the [analysis test matrix](../../tech-lead-test-assignment-review-analysis.md#6-suggested-correctness-and-verification-test-matrix) (its worked clock example in §3.2 is a ready first fixture); P1 rows only if time allows.
 - Keep each scenario small enough to verify by hand. Ambiguity → ask the orchestrator for a decision (`Dxx`); never guess silently.
 
 ## Automated tests

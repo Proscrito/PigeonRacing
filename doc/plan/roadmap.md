@@ -13,9 +13,9 @@ The orchestrator follows this document. It defines **what** is built, **in which
 
 | ID | Prerequisite | Blocks | Fallback |
 | --- | --- | --- | --- |
-| P1 | Agent sessions can run `dotnet` and Docker. In the current sandbox `dotnet` fails (registry access denied) and Docker is denied (`npipe:////./pipe/docker_engine`, `%USERPROFILE%\.docker`). Allow these in the sandbox policy or disable the sandbox for team sessions. | All build/test work | Rely on CI only (slow feedback, not recommended). |
-| P2 | Install .NET SDK **10.0.405** (only 10.0 previews/RC and 11.0.101 are installed). `global.json` pins it. | S0-1 onward (local builds) | Build/test only inside the SDK container. |
-| P3 | Add `tech-lead-test-assignment-review-analysis.md` (assumptions **A01–A30**, referenced by the strategy but missing), or approve that the orchestrator reconstructs the register (S0-6). | S1-2, all domain stories | S0-6 reconstructs it from the specification; human approves. |
+| P1 | Agent sessions can run `dotnet` and Docker (sandbox off — **done**). Docker Desktop must run **Linux containers** (`docker info` → `OSType: linux`), and the active buildx builder must be a local one (`docker buildx use desktop-linux` or `default`), not a cloud builder without credentials. | S0-2 onward (containers, integration, smoke) | CI only for container work (slow feedback). |
+| P2 | .NET SDK **10.0.405** installed — **done**. `global.json` pins it. | — | — |
+| P3 | [Review analysis](../tech-lead-test-assignment-review-analysis.md) added — **done**. It lists assumptions without IDs; the A01–A30 numbering cited by the strategy is created in S0-6. | S1-2, all domain stories | — |
 | P4 | Confirm that hosted `ubuntu-24.04-arm` runners are available for this **private** repository. | S0-3 (arm64 job) | Build arm64 images with QEMU (build-verified only) and say so in the README; or make the repository public. |
 | P5 | One-time UI step for what the API cannot do: Project views and built-in workflows (auto-add from repo, item closed → Done, PR merged → Done). The backlog agent lists exactly what remains. | S0-5 | Default table view; orchestrator moves cards manually. |
 | P6 | Decide merge authority: the orchestrator merges when a gate checklist passes (recommended), or the human merges every PR. | Phase 1 onward | Human merges. |
@@ -28,8 +28,8 @@ Estimates are wall-clock agent minutes **including** the review/CI loop. Sizes: 
 
 | ID | Story | Owner | Size / est. | Depends on |
 | --- | --- | --- | --- | --- |
-| S0-1 | Solution scaffold: `.slnx`, projects, `global.json`, `Directory.Build.props`, central package management + lock files, health endpoint, `AGENTS.md` | DevOps | S / 20 | P1, P2 |
-| S0-2 | Containers: multi-stage Dockerfiles, `compose.yaml` (api, db, simulator stub), `compose.test.yaml` with test runner, readiness | DevOps | M / 30 | S0-1 |
+| S0-1 | Solution scaffold: `.slnx`, projects, `global.json`, `Directory.Build.props`, central package management + lock files, health endpoint, `AGENTS.md` | DevOps | S / 20 | P2 |
+| S0-2 | Containers: multi-stage Dockerfiles, `compose.yaml` (api, db, simulator stub), `compose.test.yaml` with test runner, readiness | DevOps | M / 30 | S0-1, P1 |
 | S0-3 | CI workflow: build + unit tests, integration via Compose, Compose smoke, amd64/arm64 | DevOps | S / 20 | S0-2 |
 | S0-4 | GitHub configuration: ruleset, merge settings, issue/PR templates, Copilot review instructions, agent profiles, Dependabot | DevOps | S / 20 | S0-3 (required checks) |
 | S0-5 | Backlog: labels, milestones, GitHub Project (fields, views), one issue per story in this roadmap | Backlog agent | M / 30 | this roadmap |
