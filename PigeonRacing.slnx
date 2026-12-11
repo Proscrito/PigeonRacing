@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/PigeonRacing.Api/PigeonRacing.Api.csproj" />
+    <Project Path="src/PigeonRacing.Core/PigeonRacing.Core.csproj" />
+    <Project Path="src/PigeonRacing.Simulator/PigeonRacing.Simulator.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/PigeonRacing.IntegrationTests/PigeonRacing.IntegrationTests.csproj" />
+    <Project Path="tests/PigeonRacing.UnitTests/PigeonRacing.UnitTests.csproj" />
+  </Folder>
+</Solution>
