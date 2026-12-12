@@ -56,7 +56,8 @@ before_results="$(demo_results)" || fail "cannot read demo results"
 expected='^\[\{"ring":"PR-DEMO-RING-A","speed_m_per_min":1500(\.0+)?\},\{"ring":"PR-DEMO-RING-B-OLD","speed_m_per_min":1200(\.0+)?\}\]$'
 [[ "$before_results" =~ $expected ]] || fail "unexpected demo results: $before_results"
 echo "ok: expected demo ranking: $before_results"
-if docker compose logs --no-color api | grep -i "libgssapi" >/dev/null; then
+api_logs="$(docker compose logs --no-color api)" || fail "cannot read API logs"
+if grep -i "libgssapi" <<<"$api_logs" >/dev/null; then
   fail "API logs contain a libgssapi error"
 fi
 echo "ok: no libgssapi error in API logs"
