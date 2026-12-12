@@ -78,6 +78,51 @@ internal sealed class EventStore(EventDatabase database)
             ?? throw new InvalidDataException("Stored event payload is null.");
     }
 
+    public async Task<RaceFact?> FindRaceAsync(
+        NpgsqlConnection connection, NpgsqlTransaction transaction, string raceId, CancellationToken cancellationToken)
+    {
+        await using var command =         new NpgsqlCommand(
+                    "SELECT payload FROM races WHERE race_key = @race_key AND race_id = @race_id", connection, transaction);
+        command.Parameters.AddWithValue("race_key", Digest(raceId));
+                command.Parameters.AddWithValue("race_id", Encode(raceId));
+        return await command.ExecuteScalarAsync(cancellationToken) is string payload
+            ? JsonSerializer.Deserialize<RaceFact>(payload) ?? throw new InvalidDataException("Stored race payload is null.")
+            : null;
+    }
+
+    // Complete histories of every timer that recorded an arrival in the race, so clock epochs reconcile fully.
+    // Digests only narrow the lookup; full identifiers decide, so a digest collision never crosses races or timers.
+    public async Task<IReadOnlyList<TimerFact>> ReadRaceTimerFactsAsync(
+        NpgsqlConnection connection, NpgsqlTransaction transaction, string raceId, CancellationToken cancellationToken)
+    {
+        await using var command = new NpgsqlCommand("""
+            SELECT e.payload, e.event_type FROM timer_events AS e
+            WHERE EXISTS (
+                SELECT 1 FROM timer_events AS a
+                WHERE a.race_key = @race_key AND a.race_id = @race_id
+                    AND a.timer_key = e.timer_key AND a.timer_id = e.timer_id)
+            ORDER BY e.timer_id, e.seq
+            """, connection, transaction);
+        command.Parameters.AddWithValue("race_key", Digest(raceId));
+        command.Parameters.AddWithValue("race_id", Encode(raceId));
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        var facts = new List<TimerFact>();
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            var factType = reader.GetString(1) switch
+            {
+                "arrival" => typeof(ArrivalFact),
+                "power_on" => typeof(PowerOnFact),
+                "clock_check" => typeof(ClockCheckFact),
+                _ => throw new InvalidDataException("Unknown stored timer event type.")
+            };
+            facts.Add((TimerFact?)JsonSerializer.Deserialize(reader.GetString(0), factType)
+                ?? throw new InvalidDataException("Stored event payload is null."));
+        }
+
+        return facts;
+    }
+
     public async Task LockReplacementsAsync(
         NpgsqlConnection connection, NpgsqlTransaction transaction, CancellationToken cancellationToken)
     {
