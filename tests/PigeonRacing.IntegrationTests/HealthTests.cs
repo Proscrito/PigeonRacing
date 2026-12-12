@@ -22,6 +22,21 @@ public class HealthTests
         Assert.Equal(HttpStatusCode.OK, live.StatusCode);
     }
 
+    [Fact]
+    public async Task Root_ReturnsIndexOfEndpoints()
+    {
+        await using var application = CreateApplication("Host=127.0.0.1;Port=1;Timeout=1;Username=unused");
+        using var client = application.CreateClient();
+
+        using var response = await client.GetAsync("/", TestContext.Current.CancellationToken);
+        var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains("/health/ready", body);
+        Assert.Contains("POST /events", body);
+        Assert.Contains("/races/{race_id}/results", body);
+    }
+
     internal static WebApplicationFactory<Program> CreateApplication(string connectionString) =>
         new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
             builder.ConfigureAppConfiguration((_, configuration) => configuration.AddInMemoryCollection(

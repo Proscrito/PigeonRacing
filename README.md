@@ -48,6 +48,20 @@ curl http://localhost:18765/health/ready
 
 Use the port selected by `API_PORT` in both URLs.
 
+Opening `http://localhost:18765/` shows a plain index of the endpoints.
+
+### Troubleshooting
+
+- Host URL: use `http://localhost:${API_PORT:-18765}` from your machine.
+- `http://api:18765` in the `api` and `simulator` logs is the container-internal
+  Compose address (`Host=db` is likewise the database service). It is expected and
+  is not reachable from the host; do not use it in a browser.
+- If `http://localhost:18765` is refused, check whether `API_PORT` is set as an
+  environment variable (including a persistent Windows user or machine variable);
+  Compose then publishes that port instead. Check Docker Desktop for the port.
+- One `API readiness attempt 1 failed (Connection refused (api:18765))` line in the
+  simulator log during startup is normal; it retries until the API is ready.
+
 Stop the stack without deleting its database volume:
 
 ```bash
@@ -67,13 +81,13 @@ Start an external PostgreSQL instance and set `ConnectionStrings:PigeonRacing`
 to a reachable database. For example, in PowerShell:
 
 ```powershell
-$env:ConnectionStrings__PigeonRacing = 'Host=127.0.0.1;Port=5432;Database=pigeonracing;Username=pigeonracing;Password=pigeonracing-local'
+$env:ConnectionStrings__PigeonRacing = 'Host=127.0.0.1;Port=5432;Database=pigeonracing;Username=pigeonracing;Password=pigeonracing-local;GSS Encryption Mode=Disable'
 ```
 
 In Bash:
 
 ```bash
-export ConnectionStrings__PigeonRacing='Host=127.0.0.1;Port=5432;Database=pigeonracing;Username=pigeonracing;Password=pigeonracing-local'
+export ConnectionStrings__PigeonRacing='Host=127.0.0.1;Port=5432;Database=pigeonracing;Username=pigeonracing;Password=pigeonracing-local;GSS Encryption Mode=Disable'
 ```
 
 Then restore and run the API:

@@ -23,7 +23,7 @@ services:
       context: .
       dockerfile: src/PigeonRacing.Api/Dockerfile
     environment:
-      ConnectionStrings__PigeonRacing: Host=db;Database=pigeonracing;Username=pigeonracing;Password=pigeonracing-local
+      ConnectionStrings__PigeonRacing: Host=db;Database=pigeonracing;Username=pigeonracing;Password=pigeonracing-local;GSS Encryption Mode=Disable
     ports:
       - "127.0.0.1:${API_PORT:-18765}:18765"
     depends_on:
