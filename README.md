@@ -17,8 +17,9 @@ Choose one of these supported reviewer environments:
 - **Native .NET:** the pinned .NET SDK `10.0.405` from `global.json`.
   PostgreSQL is required for integration tests; the Docker Compose test command
   supplies it automatically.
-- **Fixture replay example:** Python 3 standard library only. Use `python3`
-  on Linux/macOS, and `py -3` in Windows PowerShell.
+- **Fixture replay example:** Python 3 standard library only on Linux/macOS.
+  Windows PowerShell uses `ConvertFrom-Json` and `Invoke-RestMethod` and requires
+  no Python installation.
 
 Git Bash or another Bash environment is needed for `scripts/test.sh` and
 `scripts/smoke.sh`.
@@ -122,14 +123,16 @@ python3 -c 'import json; [print(json.dumps(event, separators=(",", ":"))) for ev
   done
 ```
 
-On Windows, run the equivalent example in PowerShell:
+On Windows PowerShell 5.1 or newer, run the equivalent example without Python:
 
 ```powershell
-py -3 -c 'import json; [print(json.dumps(event, separators=(",", ":"))) for event in json.load(open("tests/scenarios/reverse-calibration/events.json", encoding="utf-8"))]' |
+Get-Content tests/scenarios/reverse-calibration/events.json -Raw |
+  ConvertFrom-Json |
   ForEach-Object {
-    curl.exe -fsS -X POST http://localhost:8080/events `
-      -H 'Content-Type: application/json' `
-      --data-binary $_
+    Invoke-RestMethod -Uri http://localhost:8080/events `
+      -Method Post `
+      -ContentType 'application/json' `
+      -Body ($_ | ConvertTo-Json -Compress -Depth 20)
   }
 ```
 
