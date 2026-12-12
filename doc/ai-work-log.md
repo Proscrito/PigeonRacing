@@ -1,6 +1,6 @@
 # AI work log
 
-**Status: Stage 1 hardening complete; G3 passed 2026-12-12. G4 and release require human approval.** Format follows [agentic practices section 7](team/agentic-practices.md#7-metrics); recovery follows [section 9](team/agentic-practices.md#9-recovery-playbook). GitHub issues, PRs and the Project remain the state of record.
+**Status: G4 passed and v1.0.0 was released on 2026-12-12.** Format follows [agentic practices section 7](team/agentic-practices.md#7-metrics); recovery follows [section 9](team/agentic-practices.md#9-recovery-playbook). GitHub issues, PRs and the Project remain the state of record.
 
 ## Recording rules
 
@@ -32,6 +32,9 @@ For each merged story, record its PR, role and actual model if known, estimate/a
 | [S3-1 / #18](https://github.com/Proscrito/PigeonRacing/issues/18) | [#47](https://github.com/Proscrito/PigeonRacing/pull/47) | QA / Auto | 20 | Unknown | Unknown | Unknown | Unknown | Merged; five golden fixtures exercised through HTTP. |
 | [S3-2 / #19](https://github.com/Proscrito/PigeonRacing/issues/19) | [#48](https://github.com/Proscrito/PigeonRacing/pull/48) | DevOps / Auto | 25 | Unknown | Unknown | Unknown | Unknown | Merged; verifies results before and after restart and replay. |
 | [S3-3 / #20](https://github.com/Proscrito/PigeonRacing/issues/20) | N/A | QA / Unknown | 20 | Unknown | N/A | N/A | N/A | [Exploratory evidence](https://github.com/Proscrito/PigeonRacing/issues/20/artifacts/1); no product bug reproduced. |
+| [S4-1 / #21](https://github.com/Proscrito/PigeonRacing/issues/21) | [#50](https://github.com/Proscrito/PigeonRacing/pull/50) | Developer / Unknown | 25 | Unknown | Unknown | Unknown | Unknown | Merged reviewer README. |
+| [S4-2 / #22](https://github.com/Proscrito/PigeonRacing/issues/22) | [#49](https://github.com/Proscrito/PigeonRacing/pull/49) | Orchestrator / Auto | 15 | Unknown | Unknown | Unknown | Unknown | Merged work-log reconciliation. |
+| [S4-3 / #23](https://github.com/Proscrito/PigeonRacing/issues/23) | N/A | DevOps and QA / Unknown | 15 | Unknown | N/A | Unknown | N/A | [Verification evidence](https://github.com/Proscrito/PigeonRacing/issues/23/artifacts/1); release published after G4 approval. |
 
 [Bug #44](https://github.com/Proscrito/PigeonRacing/issues/44), a fresh-database schema bootstrap race, was fixed by [#46](https://github.com/Proscrito/PigeonRacing/pull/46). Story and PR links above are the records for detailed review and verification; unknown review and timing values are not zero.
 
@@ -64,6 +67,14 @@ The foundation and Phase 2 stories are merged as linked above. Golden expectatio
 **Slip and metrics:** Project Actual values and critical-path slip remain Unknown; no 1.3x threshold can be calculated. CI's clean-clone job was skipped; exploratory clean-clone work is not the separate S4-3 release gate.
 
 **Decisions and corrections:** the human approved a four-hour extension, conservatively ending at 07:16 UTC on 2026-12-12. Stretch stories were not approved and remain out of scope. The reviewer README was still a draft at G3; finalize it before S4-3. G4, release and tagging remain pending explicit human approval.
+
+### G4 - passed 2026-12-12
+
+**Done:** the reviewer README and work log were merged. Independent QA verified a clean clone on Windows amd64 and Docker Linux amd64; an isolated Compose test run passed 156 tests and persistence was checked before simulator replay. The [manual CI run](https://github.com/Proscrito/PigeonRacing/actions/runs/48930717495) passed clean-clone, build, integration and native amd64 and arm64 smoke on `ba725cbcab1e933ba3419ef648be4fea5eaeaf9e`.
+
+**Decision:** the human explicitly approved release of that revision. [v1.0.0](https://github.com/Proscrito/PigeonRacing/releases/tag/v1.0.0) was published at the verified commit; this post-release documentation is not part of that tag.
+
+**Gaps and metrics:** QA used an isolated equivalent instead of the literal `scripts/test.sh`, and did not locally test arm64, native external-PostgreSQL application launch or the README API fixture example. Details and environment are in the [S4-3 evidence](https://github.com/Proscrito/PigeonRacing/issues/23/artifacts/1). Actual effort and critical-path slip remain Unknown; stretch work was not approved.
 
 ## Metrics
 
