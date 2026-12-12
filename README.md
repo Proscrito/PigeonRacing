@@ -32,7 +32,7 @@ From the repository root:
 docker compose up --build
 ```
 
-The stack publishes the API on `http://localhost:8080` by default. To use a
+The stack publishes the API on `http://localhost:18765` by default. To use a
 different host port:
 
 ```bash
@@ -42,8 +42,8 @@ API_PORT=8081 docker compose up --build
 Then check health:
 
 ```bash
-curl http://localhost:8080/health/live
-curl http://localhost:8080/health/ready
+curl http://localhost:18765/health/live
+curl http://localhost:18765/health/ready
 ```
 
 Use the port selected by `API_PORT` in both URLs.
@@ -81,7 +81,7 @@ Then restore and run the API:
 ```bash
 dotnet restore --locked-mode
 dotnet build -c Release --no-restore
-dotnet run --project src/PigeonRacing.Api -- --urls http://localhost:8080
+dotnet run --project src/PigeonRacing.Api -- --urls http://localhost:18765
 ```
 
 In another terminal:
@@ -102,7 +102,7 @@ failures.
 After the stack is ready and the simulator has replayed, inspect:
 
 ```bash
-curl http://localhost:8080/races/PR-DEMO-RACE-01/results
+curl http://localhost:18765/races/PR-DEMO-RACE-01/results
 ```
 
 The demo is described in
@@ -117,7 +117,7 @@ an equivalent retry, `409` for a conflicting retry, and `400` for invalid input.
 ```bash
 python3 -c 'import json; [print(json.dumps(event, separators=(",", ":"))) for event in json.load(open("tests/scenarios/reverse-calibration/events.json", encoding="utf-8"))]' |
   while IFS= read -r event; do
-    curl -fsS -X POST http://localhost:8080/events \
+    curl -fsS -X POST http://localhost:18765/events \
       -H 'Content-Type: application/json' \
       --data-binary "$event"
   done
@@ -129,7 +129,7 @@ On Windows PowerShell 5.1 or newer, run the equivalent example without Python:
 Get-Content tests/scenarios/reverse-calibration/events.json -Raw |
   ConvertFrom-Json |
   ForEach-Object {
-    Invoke-RestMethod -Uri http://localhost:8080/events `
+    Invoke-RestMethod -Uri http://localhost:18765/events `
       -Method Post `
       -ContentType 'application/json' `
       -Body ($_ | ConvertTo-Json -Compress -Depth 20)
@@ -140,7 +140,7 @@ The scenarios file is an array for storage; send its elements as separate
 `POST /events` requests. Query one race:
 
 ```bash
-curl http://localhost:8080/races/reverse-calibration/results
+curl http://localhost:18765/races/reverse-calibration/results
 ```
 
 Unknown races return `404`. An existing race with no eligible result returns

@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Starts the stack, checks the demo ranking and verifies it survives `down`/`up`.
 # Non-destructive: never removes volumes; leaves the stack running.
-# Env: API_PORT (host port, default 8080), API_URL (default http://localhost:$API_PORT),
+# Env: API_PORT (host port, default 18765), API_URL (default http://localhost:$API_PORT),
 # COMPOSE_PROJECT_NAME (optional isolation), SMOKE_TIMEOUT_SECONDS (default 120).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-api_url="${API_URL:-http://localhost:${API_PORT:-8080}}"
+api_url="${API_URL:-http://localhost:${API_PORT:-18765}}"
 timeout_seconds="${SMOKE_TIMEOUT_SECONDS:-120}"
 
 fail() {

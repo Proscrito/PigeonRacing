@@ -1,7 +1,7 @@
 name: pigeonracing
 
 # Local-only defaults; no secrets. `docker compose down` keeps data, `down -v` deletes it.
-# API_PORT overrides the published host port (default 8080).
+# API_PORT overrides the published host port (default 18765).
 services:
   db:
     image: postgres:17.12-bookworm
@@ -25,7 +25,7 @@ services:
     environment:
       ConnectionStrings__PigeonRacing: Host=db;Database=pigeonracing;Username=pigeonracing;Password=pigeonracing-local
     ports:
-      - "127.0.0.1:${API_PORT:-8080}:8080"
+      - "127.0.0.1:${API_PORT:-18765}:18765"
     depends_on:
       db:
         condition: service_healthy
@@ -35,7 +35,7 @@ services:
       context: .
       dockerfile: src/PigeonRacing.Simulator/Dockerfile
     environment:
-      API_BASE_URL: http://api:8080
+      API_BASE_URL: http://api:18765
     depends_on:
       - api
 

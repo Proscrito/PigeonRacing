@@ -2,7 +2,7 @@
 
 Run `dotnet run --project src/PigeonRacing.Simulator` from the repository root.
 Set `API_BASE_URL` to the HTTP(S) origin for a different API; the default is
-`http://localhost:8080`. The simulator waits for `/health/ready`, then sends
+`http://localhost:18765`. The simulator waits for `/health/ready`, then sends
 one JSON event per `POST /events`. It needs neither a database connection nor
 the results endpoint.
 
@@ -23,7 +23,7 @@ non-2xx responses are logged and exit nonzero instead of being retried.
 Once S2-5 is available, inspect the demo after `replay complete`:
 
 ```shell
-curl http://localhost:8080/races/PR-DEMO-RACE-01/results
+curl http://localhost:18765/races/PR-DEMO-RACE-01/results
 ```
 
 Expected:

@@ -64,6 +64,23 @@ jobs:
         if: always()
         run: echo "Runner $(uname -m); API container $(docker compose exec -T api uname -m 2>/dev/null || echo unavailable)"
 
+  smoke-port-override:
+    name: smoke (API_PORT override)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      API_PORT: "28999"
+      COMPOSE_PROJECT_NAME: pigeonracing-port-override
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Smoke on alternate host port 28999
+        run: scripts/smoke.sh
+      - name: Confirm published host port
+        run: docker compose port api 18765 | grep -x '127.0.0.1:28999'
+      - name: Stop stack (keeps volumes)
+        if: always()
+        run: docker compose down
+
   clean-clone:
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04

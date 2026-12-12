@@ -35,7 +35,7 @@ Ubuntu 24.04 LTS (Noble) is the conventional .NET base here. Prefer standard gli
 
 - Use multi-stage Dockerfiles, Release configuration and framework-dependent `dotnet publish`. Run the .NET applications as the built-in non-root `app` user. Do not copy the SDK into runtime images.
 - Let Docker select the native platform for each build and image. Do not hard-code `linux/amd64`, a runtime identifier or an architecture-specific image tag. Native builds on each host are sufficient; cross-compilation is not required.
-- Default Compose services: `api`, `db`, `simulator`. Publish only the API port (e.g., `localhost:8080`); use internal DNS names for service-to-service connections. Use local-only database credentials with working defaults and no secret setup for the reviewer.
+- Default Compose services: `api`, `db`, `simulator`. Publish only the API port (e.g., `localhost:18765`); use internal DNS names for service-to-service connections. Use local-only database credentials with working defaults and no secret setup for the reviewer.
 - Store PostgreSQL 17 data in a named volume mounted at `/var/lib/postgresql/data`. Apply a small idempotent, versioned SQL schema at API startup before readiness; do not recreate the database or reset existing data.
 - Use `pg_isready` for database readiness and `depends_on: condition: service_healthy` for API startup. The API exposes a readiness check for database/schema availability; the simulator retries temporary API failures even after startup. Do not assume `curl` is present in a runtime image if adding an HTTP health probe.
 - Use an opt-in test service/profile or separate test Compose file; normal startup must not run tests or require a host SDK. Document `docker compose down` versus destructive `down -v`.

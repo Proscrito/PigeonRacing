@@ -12,5 +12,6 @@ FROM mcr.microsoft.com/dotnet/aspnet:10.0.16-noble
 WORKDIR /app
 COPY --from=build /app .
 USER $APP_UID
-EXPOSE 8080
+ENV ASPNETCORE_HTTP_PORTS=18765
+EXPOSE 18765
 ENTRYPOINT ["dotnet", "PigeonRacing.Api.dll"]

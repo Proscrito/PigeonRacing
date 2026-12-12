@@ -22,25 +22,25 @@ dotnet test
 dotnet test -c Release --no-build
 dotnet test --project tests/PigeonRacing.UnitTests/PigeonRacing.UnitTests.csproj
 dotnet test --project tests/PigeonRacing.IntegrationTests/PigeonRacing.IntegrationTests.csproj
-dotnet run --project src/PigeonRacing.Api -- --urls http://localhost:8080
+dotnet run --project src/PigeonRacing.Api -- --urls http://localhost:18765
 dotnet run --project src/PigeonRacing.Simulator
 ```
 
-`GET http://localhost:8080/health/live` checks liveness; `/health/ready` checks the
+`GET http://localhost:18765/health/live` checks liveness; `/health/ready` checks the
 database and schema. Integration tests include in-process API and PostgreSQL scenarios.
 Set `ConnectionStrings__PigeonRacing` to run PostgreSQL-backed tests outside Compose.
 
 Docker-only (no host SDK; on Windows run scripts with Git Bash):
 
 ```text
-docker compose up --build                                    # db, api (localhost:8080), simulator
+docker compose up --build                                    # db, api (localhost:18765), simulator
 docker compose -p pigeonracing-test -f compose.yaml -f compose.test.yaml run --rm --build tests
 scripts/test.sh                                              # same (isolated), then removes the test project
 scripts/smoke.sh                                             # readiness + down/up persistence check
 ```
 
 `docker compose down` keeps data; `docker compose down -v` deletes it (never the default).
-Set `API_PORT` if host port 8080 is taken. Compose-only tests skip unless `PIGEONRACING_API_URL` is set.
+Set `API_PORT` if host port 18765 is taken. Compose-only tests skip unless `PIGEONRACING_API_URL` is set.
 
 ## Layout and ownership
 
