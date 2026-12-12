@@ -28,8 +28,8 @@ wait_for() {
 }
 
 api_ready() { curl -fsS --connect-timeout 5 --max-time 10 "$api_url/health/ready"; }
-simulator_sees_api() { docker compose logs --no-color simulator | grep -q "API ready"; }
-simulator_completed_replay() { docker compose logs --no-color simulator | grep -q "replay complete"; }
+simulator_sees_api() { docker compose logs --no-color simulator | grep "API ready" >/dev/null; }
+simulator_completed_replay() { docker compose logs --no-color simulator | grep "replay complete" >/dev/null; }
 demo_results() {
   curl -fsS --connect-timeout 5 --max-time 10 "$api_url/races/PR-DEMO-RACE-01/results" |
     tr -d '[:space:]'
@@ -42,7 +42,7 @@ db_identifier() {
 check_stack() {
   wait_for "API readiness at $api_url/health/ready" api_ready
   for service in db api simulator; do
-    docker compose ps --status running --services | grep -qx "$service" || fail "$service is not running"
+    docker compose ps --status running --services | grep -x "$service" >/dev/null || fail "$service is not running"
   done
   echo "ok: db, api and simulator running"
   wait_for "simulator reached the API" simulator_sees_api
