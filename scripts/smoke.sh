@@ -60,7 +60,8 @@ if docker compose logs --no-color api | grep -i "libgssapi" >/dev/null; then
   fail "API logs contain a libgssapi error"
 fi
 echo "ok: no libgssapi error in API logs"
-curl -fsS --connect-timeout 5 --max-time 10 "$api_url/" >/dev/null || fail "GET / did not return 200"
+root_status="$(curl -sS -o /dev/null -w '%{http_code}' --connect-timeout 5 --max-time 10 "$api_url/")" || fail "GET / failed"
+[[ "$root_status" == "200" ]] || fail "GET / returned $root_status, expected 200"
 before="$(db_identifier)" || fail "cannot read database identifier"
 [[ -n "$before" ]] || fail "empty database identifier"
 
