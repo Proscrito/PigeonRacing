@@ -26,9 +26,9 @@ dotnet run --project src/PigeonRacing.Api -- --urls http://localhost:8080
 dotnet run --project src/PigeonRacing.Simulator
 ```
 
-`GET http://localhost:8080/health/live` and `/health/ready` return 200 on the scaffold.
-Readiness becomes a database/schema check in S1-3; the scaffold does not connect to a database.
-Integration tests currently host the real API in process; PostgreSQL scenarios arrive in later stories.
+`GET http://localhost:8080/health/live` checks liveness; `/health/ready` checks the
+database and schema. Integration tests include in-process API and PostgreSQL scenarios.
+Set `ConnectionStrings__PigeonRacing` to run PostgreSQL-backed tests outside Compose.
 
 Docker-only (no host SDK; on Windows run scripts with Git Bash):
 
