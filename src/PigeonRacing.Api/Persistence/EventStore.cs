@@ -81,7 +81,8 @@ internal sealed class EventStore(EventDatabase database)
     public async Task<RaceFact?> FindRaceAsync(
         NpgsqlConnection connection, NpgsqlTransaction transaction, string raceId, CancellationToken cancellationToken)
     {
-        await using var command = new NpgsqlCommand(        "SELECT payload FROM races WHERE race_key = @race_key AND race_id = @race_id", connection, transaction);
+        await using var command =         new NpgsqlCommand(
+                    "SELECT payload FROM races WHERE race_key = @race_key AND race_id = @race_id", connection, transaction);
         command.Parameters.AddWithValue("race_key", Digest(raceId));
                 command.Parameters.AddWithValue("race_id", Encode(raceId));
         return await command.ExecuteScalarAsync(cancellationToken) is string payload

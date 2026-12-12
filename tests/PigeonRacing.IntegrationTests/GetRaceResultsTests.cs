@@ -115,6 +115,8 @@ public class GetRaceResultsTests
         Assert.Equal(["A"], await GetRingsAsync(client, "a%2Fb", ct));
         Assert.Empty(await GetRingsAsync(client, "a%252Fb", ct));
         Assert.Equal(["A"], await GetRingsAsync(client, "a%2Fb", ct, "/Results/"));
+        Assert.Equal(["A"], await GetRingsAsync(client, "a%2Fb", ct, "/r%65sults", "/r%61ces/"));
+        Assert.Equal(["A"], await GetRingsAsync(client, "a%2Fb", ct, "/%52esults/", "/%52aces/"));
     }
 
     [Fact]
@@ -206,9 +208,9 @@ public class GetRaceResultsTests
     }
 
     private static async Task<string[]> GetRingsAsync(
-        HttpClient client, string raceId, CancellationToken ct, string suffix = "/results")
+        HttpClient client, string raceId, CancellationToken ct, string suffix = "/results", string prefix = "/races/")
     {
-        using var request = new HttpRequestMessage(HttpMethod.Get, $"/races/{raceId}{suffix}");
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"{prefix}{raceId}{suffix}");
         request.Headers.Add(KestrelPathFilter.RawTargetHeader, request.RequestUri!.OriginalString);
         using var response = await client.SendAsync(request, ct);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);

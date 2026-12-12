@@ -53,8 +53,8 @@ internal static class GetRaceResultsEndpoint
         var query = rawTarget.IndexOf('?', StringComparison.Ordinal);
         var segments = (query < 0 ? rawTarget : rawTarget[..query]).TrimEnd('/').Split('/');
         return segments is ["", var races, var segment, var results]
-            && races.Equals("races", StringComparison.OrdinalIgnoreCase)
-            && results.Equals("results", StringComparison.OrdinalIgnoreCase)
+            && Uri.UnescapeDataString(races).Equals("races", StringComparison.OrdinalIgnoreCase)
+            && Uri.UnescapeDataString(results).Equals("results", StringComparison.OrdinalIgnoreCase)
             ? Uri.UnescapeDataString(segment) : routeValue;
     }
 }
