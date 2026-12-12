@@ -81,23 +81,29 @@ internal sealed class EventStore(EventDatabase database)
     public async Task<RaceFact?> FindRaceAsync(
         NpgsqlConnection connection, NpgsqlTransaction transaction, string raceId, CancellationToken cancellationToken)
     {
-        await using var command = new NpgsqlCommand("SELECT payload FROM races WHERE race_key = @race_key", connection, transaction);
+        await using var command = new NpgsqlCommand(        "SELECT payload FROM races WHERE race_key = @race_key AND race_id = @race_id", connection, transaction);
         command.Parameters.AddWithValue("race_key", Digest(raceId));
+                command.Parameters.AddWithValue("race_id", Encode(raceId));
         return await command.ExecuteScalarAsync(cancellationToken) is string payload
             ? JsonSerializer.Deserialize<RaceFact>(payload) ?? throw new InvalidDataException("Stored race payload is null.")
             : null;
     }
 
     // Complete histories of every timer that recorded an arrival in the race, so clock epochs reconcile fully.
+    // Digests only narrow the lookup; full identifiers decide, so a digest collision never crosses races or timers.
     public async Task<IReadOnlyList<TimerFact>> ReadRaceTimerFactsAsync(
         NpgsqlConnection connection, NpgsqlTransaction transaction, string raceId, CancellationToken cancellationToken)
     {
         await using var command = new NpgsqlCommand("""
-            SELECT payload, event_type FROM timer_events
-            WHERE timer_key IN (SELECT timer_key FROM timer_events WHERE race_key = @race_key)
-            ORDER BY timer_id, seq
+            SELECT e.payload, e.event_type FROM timer_events AS e
+            WHERE EXISTS (
+                SELECT 1 FROM timer_events AS a
+                WHERE a.race_key = @race_key AND a.race_id = @race_id
+                    AND a.timer_key = e.timer_key AND a.timer_id = e.timer_id)
+            ORDER BY e.timer_id, e.seq
             """, connection, transaction);
         command.Parameters.AddWithValue("race_key", Digest(raceId));
+        command.Parameters.AddWithValue("race_id", Encode(raceId));
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         var facts = new List<TimerFact>();
         while (await reader.ReadAsync(cancellationToken))

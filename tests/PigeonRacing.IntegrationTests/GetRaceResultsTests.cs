@@ -149,6 +149,50 @@ public class GetRaceResultsTests
         Assert.Equal(["B", "A"], await GetRingsAsync(client, "race", ct));
     }
 
+    [Fact]
+    [Trait("Assumptions", "A20,A24")]
+    public async Task GetResults_MatchingDigestsWithDifferentIdentities_AreNeverReturnedOrIncluded()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var schema = await TestSchema.CreateAsync(ct);
+        await using var app = HealthTests.CreateApplication(schema.ConnectionString);
+        using var client = app.CreateClient();
+        await using var db = NpgsqlDataSource.Create(schema.ConnectionString);
+        // Witnesses carry another full identity under this race's / timer's digest.
+        await using (var raceWitness = db.CreateCommand("""
+            INSERT INTO races (race_key, race_id, payload)
+            VALUES (sha256(convert_to('ghost', 'UTF8')), convert_to('other', 'UTF8'),
+                    '{"RaceId":"other","ReleaseAt":"2026-06-01T07:00:00+00:00","Entries":[],"DistancesM":{}}'::json)
+            """))
+        {
+            await raceWitness.ExecuteNonQueryAsync(ct);
+        }
+
+        using (var missing = await client.GetAsync("/races/ghost/results", ct))
+        {
+            Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
+        }
+
+        await PostAsync(client, Race, ct);
+        await PostAsync(client, """{"type":"power_on","timer_id":"T","seq":1,"clock":"2000-01-01T00:00:00Z"}""", ct);
+        await PostAsync(client, Arrival(2, "B", "00:05:00", "2000-01-01"), ct);
+        await PostAsync(client, """
+            {"type":"clock_check","timer_id":"T","seq":4,"clock":"2000-01-01T00:06:00Z","true_time":"2026-06-01T07:06:00Z"}
+            """, ct);
+        // Under T's digest but a different stored timer id, this conflicting check must not join T's history.
+        await using (var timerWitness = db.CreateCommand("""
+            INSERT INTO timer_events (timer_key, seq, timer_id, event_type, race_key, race_id, payload)
+            VALUES (sha256(convert_to('T', 'UTF8')), 3, convert_to('Other', 'UTF8'), 'clock_check',
+                    sha256(convert_to('race', 'UTF8')), convert_to('other', 'UTF8'),
+                    '{"TimerId":"T","Seq":3,"Clock":"2000-01-01T00:05:00+00:00","TrueTime":"2026-06-01T07:10:00+00:00"}'::json)
+            """))
+        {
+            await timerWitness.ExecuteNonQueryAsync(ct);
+        }
+
+        Assert.Equal(["B"], await GetRingsAsync(client, "race", ct));
+    }
+
     private static async Task WaitUntilBlockedOnLockAsync(NpgsqlDataSource db, CancellationToken ct)
     {
         await using var probe = db.CreateCommand("""
