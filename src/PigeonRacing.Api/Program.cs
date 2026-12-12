@@ -10,6 +10,12 @@ builder.Services.AddHealthChecks()
     .AddCheck<EventSchemaHealthCheck>("event-store", tags: ["ready"], timeout: TimeSpan.FromSeconds(5));
 
 var app = builder.Build();
+app.MapGet("/", () => Results.Text(
+    "Pigeon Racing results API\n" +
+    "GET  /health/live\n" +
+    "GET  /health/ready\n" +
+    "POST /events\n" +
+    "GET  /races/{race_id}/results\n"));
 app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false });
 app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = check => check.Tags.Contains("ready") });
 app.MapPost("/events", PostEventsEndpoint.HandleAsync)

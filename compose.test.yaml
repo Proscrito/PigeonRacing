@@ -18,6 +18,6 @@ services:
       dockerfile: tests/Dockerfile
     environment:
       PIGEONRACING_API_URL: http://api:18765
-      ConnectionStrings__PigeonRacing: Host=db;Database=pigeonracing;Username=pigeonracing;Password=pigeonracing-local
+      ConnectionStrings__PigeonRacing: Host=db;Database=pigeonracing;Username=pigeonracing;Password=pigeonracing-local;GSS Encryption Mode=Disable
     depends_on:
       - api
