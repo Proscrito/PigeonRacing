@@ -59,7 +59,7 @@ The foundation and Phase 2 stories are merged as linked above. Golden expectatio
 
 ### G3 - passed 2026-12-12
 
-**Done:** [main CI at `6ad7a65`](https://github.com/Proscrito/PigeonRacing/actions/runs/48926772821) passed build, integration and smoke on amd64 and arm64. The [exploratory run](https://github.com/Proscrito/PigeonRacing/issues/20/artifacts/1) checked all five golden finals, nine checkpoints, replay, conflicts and persistence; its local run was amd64 with cached Docker layers. The open-issue snapshot contained no open bugs.
+**Done:** [main CI at `6ad7a65`](https://github.com/Proscrito/PigeonRacing/actions/runs/48926772821) passed build and integration on amd64, and smoke on both amd64 and arm64. The [exploratory run](https://github.com/Proscrito/PigeonRacing/issues/20/artifacts/1) checked all five golden finals, nine checkpoints, replay, conflicts and persistence; its local run was amd64 with cached Docker layers. The open-issue snapshot contained no open bugs.
 
 **Slip and metrics:** Project Actual values and critical-path slip remain Unknown; no 1.3x threshold can be calculated. CI's clean-clone job was skipped; exploratory clean-clone work is not the separate S4-3 release gate.
 
