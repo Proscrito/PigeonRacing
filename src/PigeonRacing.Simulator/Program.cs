@@ -7,7 +7,7 @@ using System.Text;
 const int maxAttempts = 5;
 var eventInterval = TimeSpan.FromMilliseconds(250);
 var replayInterval = TimeSpan.FromSeconds(30);
-var configuredUrl = Environment.GetEnvironmentVariable("API_BASE_URL") ?? "http://localhost:8080";
+var configuredUrl = Environment.GetEnvironmentVariable("API_BASE_URL") ?? "http://localhost:18765";
 if (!Uri.TryCreate(configuredUrl, UriKind.Absolute, out var apiUrl)
     || apiUrl.Scheme is not ("http" or "https") || !string.IsNullOrEmpty(apiUrl.UserInfo))
 {
