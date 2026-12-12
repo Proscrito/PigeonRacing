@@ -5,9 +5,8 @@ calculation core and an independent HTTP simulator. Accepted facts may arrive
 out of order or more than once; the API stores them append-only and reconstructs
 race results from the consistent fact set.
 
-This README is a **draft for S4-1**. It will be finalized only after G3 and
-must not be read as evidence that G3 or G4 has passed. S3 verification is in
-progress.
+G3 is met. G4 and the final `v1.0.0` release still require explicit human
+approval.
 
 ## Prerequisites
 
@@ -96,9 +95,7 @@ curl http://localhost:8080/races/PR-DEMO-RACE-01/results
 
 The demo is described in
 [src/PigeonRacing.Simulator/README.md](src/PigeonRacing.Simulator/README.md).
-It includes retry behavior and replay details. The README must not present
-simulator output as final project evidence until the S3 verification gate has
-actually passed.
+It includes retry behavior and replay details.
 
 ## API examples
 
@@ -210,33 +207,43 @@ assumption register, not new domain policies.
 
 ## Known gaps and evidence limits
 
-- G3 is not approved while S3 verification remains in progress.
-- The S4-1 README draft is not final review evidence.
-- Local and Docker verification below describes **executed work at the
-  draft-review base** (`7075eaa8e0c6d1dd0cb66bfff442a080395dcc88`), not a
-  clean-clone or release-candidate result.
-- Architecture verification is limited to the host platform on which commands
-  were run. Docker manifest support is not treated as proof of execution on
-  another architecture. Native arm64 execution, if not performed, must remain
-  documented as unverified.
-- S3 exploratory and end-to-end project gates are separate from this README
-  and must be recorded only from their own executed evidence.
-- The demo does not demonstrate that every mandatory edge case is final.
-  Golden fixtures cover specified scenarios but do not replace HTTP,
+- G3 is met on current `main`; G4 and release approval are not implied.
+- The S3-3 local clean-clone explorer ran on amd64 only. The Docker build and
+  CI smoke evidence cover amd64 and arm64, but no native arm64 host execution
+  is claimed.
+- The CI clean-clone job is skipped; clean-clone release verification remains
+  part of S4-3 and G4.
+- This README documents verified commands and outcomes, not exhaustive proof of
+  every assumption or edge case. Golden fixtures do not replace HTTP,
   PostgreSQL, concurrency and persistence verification.
+- The S3-3 run did not perform exhaustive permutations, load testing or a full
+  30-assumption traceability audit.
+- The simulator has restart/replay evidence, but it is not an authorization or
+  demonstration of final release readiness.
 
-## Draft verification record
+## Verification record
 
-The following commands were verified on the current draft-review base:
+G3 verification is recorded in
+[S3-3 exploratory reviewer evidence](https://github.com/Proscrito/PigeonRacing/issues/20/artifacts/1),
+at clean-clone detached revision `6ad7a65c8c960a1ad02bc0fd5ddb9fbc07af6baf`.
+The report records:
+
+- liveness/readiness `200`, unknown race `404`;
+- handwritten facts, idempotency and conflicting duplicates over HTTP;
+- all five golden fixture finals and nine published checkpoints over
+  PostgreSQL-backed HTTP;
+- demo replay results `1500` and `1200`;
+- database volume persistence and identical results after API/service restart;
+- no reproducible product defects and no open `type:bug` label at that snapshot.
+
+Merged-main CI run `48926772821` passed build-test, integration and both smoke
+jobs. The integration log reports 156 tests; CI smoke reports passing amd64 and
+arm64 persistence and demo replay.
+
+The following commands were also verified while preparing this README:
 
 | Command | Result |
 | --- | --- |
 | `dotnet restore --locked-mode && dotnet build -c Release --no-restore` | Passed, 0 warnings, 0 errors |
-| `dotnet test --project tests/PigeonRacing.UnitTests/PigeonRacing.UnitTests.csproj -c Release --no-build` | Passed: 111 tests |
-| `bash scripts/test.sh` | Passed: 149 tests across Unit and Integration projects |
-| `API_PORT=8081 bash scripts/smoke.sh` | Passed; database volume identifier persisted across `down`/`up` |
-| Demo result read at `http://localhost:8081/races/PR-DEMO-RACE-01/results` | Returned the two documented demo entries and speeds |
-
-The default `8080` smoke attempt encountered a host port-availability
-restriction; retrying with `API_PORT=8081` passed. This is an environment
-detail, not evidence of an application failure.
+| `bash scripts/test.sh` | Passed: 156 tests across Unit and Integration projects |
+| `$env:API_PORT='8081'; bash scripts/smoke.sh` | Passed; the demo ranking and identical results were confirmed before and after restart, and the database volume persisted across `down`/`up` |
