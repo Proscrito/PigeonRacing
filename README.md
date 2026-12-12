@@ -17,7 +17,8 @@ Choose one of these supported reviewer environments:
 - **Native .NET:** the pinned .NET SDK `10.0.405` from `global.json`.
   PostgreSQL is required for integration tests; the Docker Compose test command
   supplies it automatically.
-- **Fixture replay example:** Python 3 standard library only.
+- **Fixture replay example:** Python 3 standard library only. Use `python3`
+  on Linux/macOS, and `py -3` in Windows PowerShell.
 
 Git Bash or another Bash environment is needed for `scripts/test.sh` and
 `scripts/smoke.sh`.
@@ -113,12 +114,23 @@ It includes retry behavior and replay details.
 an equivalent retry, `409` for a conflicting retry, and `400` for invalid input.
 
 ```bash
-python -c 'import json; [print(json.dumps(event, separators=(",", ":"))) for event in json.load(open("tests/scenarios/reverse-calibration/events.json", encoding="utf-8"))]' |
+python3 -c 'import json; [print(json.dumps(event, separators=(",", ":"))) for event in json.load(open("tests/scenarios/reverse-calibration/events.json", encoding="utf-8"))]' |
   while IFS= read -r event; do
     curl -fsS -X POST http://localhost:8080/events \
       -H 'Content-Type: application/json' \
       --data-binary "$event"
   done
+```
+
+On Windows, run the equivalent example in PowerShell:
+
+```powershell
+py -3 -c 'import json; [print(json.dumps(event, separators=(",", ":"))) for event in json.load(open("tests/scenarios/reverse-calibration/events.json", encoding="utf-8"))]' |
+  ForEach-Object {
+    curl.exe -fsS -X POST http://localhost:8080/events `
+      -H 'Content-Type: application/json' `
+      --data-binary $_
+  }
 ```
 
 The scenarios file is an array for storage; send its elements as separate
