@@ -17,6 +17,7 @@ Choose one of these supported reviewer environments:
 - **Native .NET:** the pinned .NET SDK `10.0.405` from `global.json`.
   PostgreSQL is required for integration tests; the Docker Compose test command
   supplies it automatically.
+- **Fixture replay example:** Python 3 standard library only.
 
 Git Bash or another Bash environment is needed for `scripts/test.sh` and
 `scripts/smoke.sh`.
@@ -60,11 +61,20 @@ docker compose down -v
 
 ## Run natively
 
-Start PostgreSQL by using Docker for the database only or provide
-`ConnectionStrings:PigeonRacing` through the normal ASP.NET Core configuration
-mechanisms.
+Start an external PostgreSQL instance and set `ConnectionStrings:PigeonRacing`
+to a reachable database. For example, in PowerShell:
 
-With PostgreSQL available:
+```powershell
+$env:ConnectionStrings__PigeonRacing = 'Host=127.0.0.1;Port=5432;Database=pigeonracing;Username=pigeonracing;Password=pigeonracing-local'
+```
+
+In Bash:
+
+```bash
+export ConnectionStrings__PigeonRacing='Host=127.0.0.1;Port=5432;Database=pigeonracing;Username=pigeonracing;Password=pigeonracing-local'
+```
+
+Then restore and run the API:
 
 ```bash
 dotnet restore --locked-mode
