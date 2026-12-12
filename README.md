@@ -175,8 +175,8 @@ Run the persistence smoke:
 API_PORT=8081 bash scripts/smoke.sh
 ```
 
-The script starts the default stack, waits for liveness/readiness and the
-simulator, records the PostgreSQL system identifier, restarts with `down` and
+The script starts the default stack, waits for readiness and the simulator,
+records the PostgreSQL system identifier, restarts with `down` and
 `up`, and verifies that the named volume preserved the database.
 `scripts/smoke.sh` never runs `down -v`.
 
