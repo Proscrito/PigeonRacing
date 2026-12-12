@@ -7,4 +7,9 @@
     <PackageReference Include="xunit.v3" />
     <ProjectReference Include="..\..\src\PigeonRacing.Api\PigeonRacing.Api.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <None Include="..\scenarios\**\*.*"
+          Link="scenarios\%(RecursiveDir)%(Filename)%(Extension)"
+          CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>
